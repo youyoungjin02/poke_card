@@ -83,7 +83,11 @@ a{color:var(--acc)}
 .fan .cd{position:absolute;left:50%;bottom:8%;--w:clamp(110px,14vw,170px);transform-origin:50% 120%}
 .fan .cd:nth-child(1){transform:translateX(-50%) rotate(-22deg)}.fan .cd:nth-child(2){transform:translateX(-50%) rotate(-7deg)}.fan .cd:nth-child(3){transform:translateX(-50%) rotate(8deg)}.fan .cd:nth-child(4){transform:translateX(-50%) rotate(23deg)}
 .fan::after{content:'';position:absolute;left:10%;right:10%;bottom:0;height:16%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.45),transparent 70%)}
-.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px max(5vw,16px) 28px;max-width:1240px;margin:auto}
+.cards3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:12px max(4vw,16px) 28px;max-width:1440px;margin:auto}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}.lv button{padding:8px 4px;font-size:14px}.lv button.on{background:var(--acc);color:#1b1306;border-color:var(--acc);font-weight:700}
+.lvd{min-height:2.8em;font-size:13px;margin:2px 0 0!important}
+.aibusy{font-size:12px;color:var(--acc);animation:aip 1s ease-in-out infinite}@keyframes aip{50%{opacity:.45}}
+@media(max-width:1200px){.cards3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .box{background:rgba(17,31,42,.92);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
 .box h2{font-size:26px}
 .box label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
@@ -706,7 +710,7 @@ function parseProg(fx) {
   return (PCACHE[fx] = r);
 }
 const isManualFx = fx => parseProg(fx).manual;
-const IMPL_PASSIVE = /^(hp|php|mhp|shp|hpPerOprz|hpPerE|ret|mret|aret|oret|sret|atk|patk|patkPer|matk|satk|def|pdef|mdef|sdef|hitback|hitdraw|hitpsn|hitbrn|sturdy|coinsurvive|prize|sprize|prov|onattach|bench8|noab|notools|nocond|risky|jungle|psnplus|weakP|doubleG|benchguard|benchimm|fastevo|fastevoSelf|eeveeex|firstatk|cost)\b/;
+const IMPL_PASSIVE = /^(hp|php|mhp|shp|hpPerOprz|hpPerE|ret|mret|aret|oret|sret|atk|patk|patkPer|matk|satk|def|pdef|mdef|sdef|hitback|hitdraw|hitpsn|hitbrn|sturdy|coinsurvive|prize|sprize|prov|onattach|bench8|noab|notools|nocond|risky|jungle|psnplus|weakP|doubleG|benchguard|benchimm|fastevo|fastevoSelf|eeveeex|firstatk|cost|selfnocond)\b/;
 function passiveAuto(fx) { const l = passivesOf(fx); return l.length > 0 && l.every(x => IMPL_PASSIVE.test(x.key)); }
 
 /* ===== 효과 실행 ===== */
@@ -971,7 +975,7 @@ function execStep(st, ctx, s) {
       return copyAttack(st, ctx, c);
     }
     case 'copyatk': {
-      const ts = a[0] === 'D' ? (O.active ? [O.active] : []) : targetsOf(st, ctx, a[0], '기술을 빌려올 포켓몬을 고르세요');
+      const ts = a[0] === 'D' ? (O.active ? [O.active] : []) : targetsOf(st, ctx, a[0], '기술을 빌려올 포켓몬을 고르세요', { filter: x => (topCard(st, x).at || []).some(t => !/copyatk|millcopy/.test(fxOfAtk(t))) });
       if (!ts.length) return; return copyAttack(st, ctx, topCard(st, ts[0]));
     }
     case 'evoFromDeck': {
@@ -1010,6 +1014,7 @@ function applyCond(st, t, k) {
   for (const x of toolPass(st, t)) if (x.key === 'hp+60:ancient' && has(c, 'Ancient')) return;
   if (isFossil(c)) return;
   const base = k.replace(/\d+$/, ''), mul = +(k.match(/\d+$/) || [0])[0];
+  for (const x of abPass(st, t)) if (x.key.startsWith('selfnocond') && (!x.key.includes(':') || x.key.split(':')[1].split('/').includes(base))) { log(st, q, `${cname(c)}: 특성으로 ${COND_KO[base] || base}이(가) 되지 않음`); return; }
   if (['slp', 'par', 'cnf'].includes(base)) { delete t.cond.slp; delete t.cond.par; delete t.cond.cnf; }
   t.cond[base] = base === 'par' ? st.turn : true;
   if (base === 'psn' && mul) t.cond.psnX = mul;
@@ -1089,7 +1094,7 @@ function attackDamage(st, ctx) {
   if (ctx.dmg > 0) applyDamage(st, ctx, O.active, ctx.dmg, { main: true, wr: !ctx.nowr });
 }
 function copyAttack(st, ctx, c) {
-  const list = c.at || []; if (!list.length) return;
+  const list = (c.at || []).filter(x => !/copyatk|millcopy/.test(fxOfAtk(x))); if (!list.length) { log(st, ctx.p, `${cname(c)}: 빌려올 수 있는 기술이 없어요`); return; }
   const i = list.length === 1 ? 0 : needIn(st, ctx, 'copy:' + c.i, { kind: 'choose', label: `${cname(c)}의 기술을 고르세요`, options: list.map(x => `${atkName(x)} ${x[2] || ''}`) });
   const at = list[i]; const prog = parseProg(fxOfAtk(at));
   ctx.dmg = parseInt(at[2]) || 0; ctx.atkEn = at[0]; ctx.title = atkName(at); ctx.text = koOfAtk(at);
@@ -1634,6 +1639,645 @@ function useAbility(st, p, slot, idx, ab, fromTrig) {
   startFx(st, { p, chooser: p, kind: 'ab', src: slot.sid, fx: prog.manual ? 'M' : fxOfAb(ab), title: abName(ab), text: koOfAb(ab), cid: topCard(st, slot).i });
 }
 
+/* ===== AI 상대 =====
+   레벨: 1 초급 · 2 중급 · 3 상급 · 4 최상급
+   aiAction(st, p, lvl) → 지금 AI가 할 행동 1개 (없으면 null)
+   - 초급: 규칙만 지키며 대체로 무작위로 둔다.
+   - 중급: 휴리스틱(전개 → 드로우/서치 → 진화 → 에너지 → 공격) 규칙으로 둔다.
+   - 상급: 후보 행동을 하나씩 시뮬레이션하고, 남은 차례를 중급 방식으로 끝까지 진행해 본 뒤 국면을 평가해 고른다.
+   - 최상급: 상급 + 숨은 정보(덱 순서·프라이즈·상대 패)를 여러 번 무작위로 가정해 평균을 내고,
+            상대의 다음 차례 반격(기절 위협)까지 평가에 넣으며, 효과 선택도 시뮬레이션으로 고른다.
+   AI는 상대의 패·덱 순서·자신의 프라이즈를 보지 않는다(시뮬레이션 때 무작위로 섞어서 가정). */
+const AI_LEVELS = { 1: '초급', 2: '중급', 3: '상급', 4: '최상급' };
+const AI = { cache: {} };
+
+function aiRand(n) { return Math.floor(Math.random() * n); }
+function aiPick(arr) { return arr[aiRand(arr.length)]; }
+function aiShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = aiRand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function aiTry(st, p, a) { const r = apply(st, p, a); return r.err ? null : r.st; }
+const aiOps = fx => (fx || '').split(/[;=|,]/).map(s => s.trim().replace(/^\?[^:]*:/, '').replace(/^@\S+\s*/, '').split(/\s+/)[0]).filter(Boolean);
+
+/* ---------- 카드·필드 분석 ---------- */
+function aiTopType(st, s) { return (topCard(st, s).t || 'C'); }
+function aiEnergyTypes(st, s) { // 붙은 에너지가 주는 타입(대략)
+  const out = [];
+  for (const e of s.en) { const c = card(st, e); if (isBasicEnergy(c)) out.push(c.t || 'C'); else out.push('*'); }
+  return out;
+}
+// 공격에 부족한 에너지 개수(대략, 타입 고려)
+function aiDeficit(st, s, cost, extra) {
+  if (canPay(st, s, cost) && !extra) return 0;
+  const have = aiEnergyTypes(st, s).concat(extra ? [extra] : []);
+  const need = cost.split('');
+  let miss = 0; const pool = have.slice();
+  for (const t of need.filter(x => x !== 'C')) { const i = pool.findIndex(x => x === t || x === '*'); if (i >= 0) pool.splice(i, 1); else miss++; }
+  const c = need.filter(x => x === 'C').length; miss += Math.max(0, c - pool.length);
+  return miss;
+}
+function aiAtkBase(atk) { return parseInt(atk[2]) || 0; }
+// 예상 데미지: 약점/저항 반영. 효과 대미지(plus 등)는 기본값만 셈.
+function aiCopyPool(st, att, fx) {
+  const m = fx.match(/copyatk (\S+)/); if (!m) return null;
+  const spec = m[1], q = sideOf(st, att.sid), O = st.players[1 - q], P = st.players[q];
+  const f = (spec.match(/\[(.+)\]/) || [])[1];
+  let pool = spec.startsWith('D') ? (O.active ? [O.active] : []) : spec.startsWith('MB') ? P.bench.slice() : spec.startsWith('O') ? allSlots(st, 1 - q) : [];
+  if (f) pool = pool.filter(s => matchSlot(st, s, f, {}));
+  return pool.flatMap(s => (topCard(st, s).at || []).filter(a => !/copyatk/.test(fxOfAtk(a))));
+}
+function aiEstDmg(st, att, def, atk) {
+  const ac = topCard(st, att), dc = topCard(st, def);
+  let d = aiAtkBase(atk);
+  const fx = fxOfAtk(atk);
+  if (/copyatk/.test(fx)) { const pool = aiCopyPool(st, att, fx) || []; d = Math.max(0, ...pool.map(aiAtkBase)); }
+  if (/(^|;)\s*plus \d+/.test(fx) && !/\*/.test((fx.match(/plus (\S+)/) || [])[1] || '') && !/^\?/.test(fx.split(';').find(x => x.includes('plus')) || '')) d += +(fx.match(/plus (\d+)/) || [0, 0])[1];
+  if (d <= 0) return 0;
+  const at = ac.t || '';
+  if (dc.w && at.includes(dc.w[0])) d *= 2;
+  if (dc.r && at.includes(dc.r[0])) d -= 30;
+  return Math.max(0, d);
+}
+function aiHpLeft(st, s) { return maxHp(st, s) - s.dmg; }
+// 이 슬롯이 (에너지 extra개 더 있으면) 쓸 수 있는 최고 공격 데미지
+function aiBestAtk(st, att, def, extraN) {
+  const c = topCard(st, att); let best = { d: 0, idx: -1 };
+  (c.at || []).forEach((atk, i) => {
+    const ok = extraN ? (aiDeficit(st, att, atk[1]) <= extraN) : canPay(st, att, atk[1]);
+    if (!ok) return;
+    const d = def ? aiEstDmg(st, att, def, atk) : aiAtkBase(atk);
+    if (d > best.d) best = { d, idx: i };
+  });
+  return best;
+}
+function aiMaxPotential(c) { return Math.max(0, ...(c.at || []).map(a => /copyatk/.test(fxOfAtk(a)) ? 120 : aiAtkBase(a))); }
+function aiCardKind(c) {
+  if (c.s === 'P') return 'pk';
+  if (c.s === 'E') return isBasicEnergy(c) ? 'bE' : 'sE';
+  if (isSupporter(c)) return 'sup'; if (isStadium(c)) return 'stad'; if (isTool(c)) return 'tool'; return 'item';
+}
+function aiTrClass(c) {
+  const ops = aiOps(fxOfCard(c));
+  const has = o => ops.includes(o);
+  return { draw: has('draw') || has('hand') || has('drawBottom'), search: ops.includes('get'), gust: has('gust'), switch: has('switch') || has('swapA'),
+    heal: has('heal') || has('cure'), discE: has('discE') || has('discT'), boost: has('boost') || has('boostA'), candy: has('candy'), manual: fxOfCard(c).trim() === 'M' };
+}
+// 내 필드/패 기준 카드 1장의 가치 (서치·드로우 대상 고를 때, 버릴 카드 고를 때)
+function aiCardValue(st, p, iid) {
+  const c = card(st, iid), P = st.players[p], mine = allSlots(st, p);
+  const tops = mine.map(s => topCard(st, s));
+  const handC = P.hand.map(i => card(st, i));
+  const k = aiCardKind(c);
+  if (k === 'pk') {
+    if (isBasicPk(c)) {
+      let v = 22 + aiMaxPotential(c) / 12 + (isEx(c) ? 6 : 0);
+      if (P.bench.length >= benchMaxOf(st, p)) v -= 15;
+      if (tops.some(t => t.n === c.n)) v -= 6;
+      // 진화 라인이 있으면 가치↑
+      if (handC.some(h => h.f === c.n)) v += 8;
+      if (mine.length <= 2) v += 12;
+      return v;
+    }
+    let v = 18 + aiMaxPotential(c) / 10 + (isEx(c) ? 8 : 0);
+    if (tops.some(t => t.n === c.f)) v += 20; // 바로 진화 가능
+    if (handC.some(h => h.n === c.n && h !== c)) v -= 10;
+    return v;
+  }
+  if (k === 'bE' || k === 'sE') {
+    const t = c.t || '';
+    const need = mine.some(s => (topCard(st, s).at || []).some(a => aiDeficit(st, s, a[1]) > 0 && (a[1].includes(t) || a[1].includes('C'))));
+    const nE = handC.filter(h => h.s === 'E').length;
+    return (need ? 26 : 12) - nE * 3 + (k === 'sE' ? 3 : 0);
+  }
+  if (k === 'sup') { const cl = aiTrClass(c); return 20 + (cl.draw ? 6 : 0) + (cl.gust ? 4 : 0) - Math.max(0, handC.filter(h => isSupporter(h)).length - 1) * 4; }
+  if (k === 'stad') return 9;
+  if (k === 'tool') return 11;
+  const cl = aiTrClass(c);
+  return 12 + (cl.search ? 6 : 0) + (cl.candy ? 8 : 0);
+}
+// 슬롯의 "중요도" (공격 가능성·투자된 에너지·진화 단계)
+function aiSlotWorth(st, s) {
+  const c = topCard(st, s);
+  let ready = 0;
+  for (const a of (c.at || [])) { const d = aiDeficit(st, s, a[1]), b = aiAtkBase(a); ready = Math.max(ready, b * (d === 0 ? .32 : d === 1 ? .16 : d === 2 ? .06 : 0)); }
+  return 10 + (s.pk.length - 1) * 18 + s.en.length * 5 + s.tl.length * 4 + aiMaxPotential(c) / 8 + (isEx(c) ? 8 : 0) + ready;
+}
+
+// 효과로 덱이 얼마나 줄어드나(대략): 드로우 수 - 패를 덱으로 되돌리는 수
+function aiNetDraw(st, p, fx) {
+  const P = st.players[p]; let d = 0;
+  const m = (fx || '').match(/(^|;|:)\s*draw (\d+)/g) || [];
+  for (const x of m) d = Math.max(d, +(x.match(/(\d+)$/) || [0, 0])[1]);
+  if (/(^|;)\s*hand deck/.test(fx)) d -= P.hand.length;
+  return d;
+}
+function aiDeckSafe(st, p, fx) { const P = st.players[p]; return P.deck.length - aiNetDraw(st, p, fx) >= 10 || P.hand.length <= 1; }
+
+
+// 이번/다음 차례의 주력 공격수 계획
+function aiPlan(st, p, energyLeft) {
+  const P = st.players[p], O = st.players[1 - p], D = O.active, A = P.active;
+  const handE = P.hand.map(i => card(st, i)).filter(c => c.s === 'E');
+  const hasSwitch = P.hand.some(i => { const c = card(st, i); return c.s === 'T' && !isSupporter(c) && aiTrClass(c).switch && !aiTrClass(c).gust; });
+  let best = null;
+  for (const s of allSlots(st, p)) {
+    const c = topCard(st, s);
+    (c.at || []).forEach((atk, idx) => {
+      const d0 = aiDeficit(st, s, atk[1]);
+      let d = d0;
+      if (d > 0 && energyLeft && handE.some(e => !isBasicEnergy(e) || atk[1].includes(e.t) || atk[1].includes('C'))) {
+        const e = handE.find(e => isBasicEnergy(e) && atk[1].includes(e.t)) || handE[0];
+        d = aiDeficit(st, s, atk[1], isBasicEnergy(e) ? e.t : '*');
+      }
+      const dmg = D ? aiEstDmg(st, s, D, atk) : aiAtkBase(atk);
+      const left = D ? aiHpLeft(st, D) : 999;
+      const ko = dmg >= left;
+      let v = (ko ? 260 + 60 * (D ? prizeValue(st, D) : 1) : Math.min(dmg, left) * 1.1) / (1 + d * 0.9);
+      if (s !== A) v -= hasSwitch ? 6 : retreatCost(st, A || s) * 9 + 6;
+      else v += 12;
+      if (s === A && (A.cond.slp || A.cond.par)) v -= 40;
+      v += aiHpLeft(st, s) / 30;
+      if (!best || v > best.v) best = { sid: s.sid, idx, d, d0, dmg, ko, v, active: s === A };
+    });
+  }
+  return best;
+}
+
+/* ---------- 국면 평가 (p 관점) ---------- */
+function aiEval(st, p, deep) {
+  if (st.phase === 'over') return st.winner === p ? 1e6 : st.winner === -1 ? 0 : -1e6;
+  const P = st.players[p], O = st.players[1 - p];
+  let s = ((O.prizes.length - O.pend) - (P.prizes.length - P.pend)) * 200;
+  if (P.prizes.length - P.pend <= 0) s += 5e5; if (O.prizes.length - O.pend <= 0) s -= 5e5;
+  for (const q of [p, 1 - p]) {
+    const sign = q === p ? 1 : -1, Q = st.players[q], R = st.players[1 - q];
+    let b = 0;
+    if (!Q.active) b -= Q.bench.length ? 25 : 2000;
+    for (const sl of allSlots(st, q)) {
+      const hp = maxHp(st, sl), frac = Math.min(1, sl.dmg / Math.max(1, hp));
+      b += aiSlotWorth(st, sl) * (1 - 0.6 * frac);
+      b -= frac * 45 * prizeValue(st, sl);
+    }
+    if (Q.active) { const c = Q.active.cond; if (c.slp || c.par) b -= 22; if (c.psn) b -= 10; if (c.brn) b -= 10; if (c.cnf) b -= 8; }
+    b += Math.min(Q.bench.length, 5) * 6;
+    b += Math.min(Q.hand.length, 10) * (q === p ? 5 : 3);
+    if (Q.deck.length < 8) b -= (8 - Q.deck.length) * (Q.deck.length < 3 ? 70 : 14);
+    // 공격 준비: 상대 배틀 포켓몬을 다음 차례에 얼마나 때릴 수 있나
+    if (R.active) {
+      const pl = aiPlan(st, q, true);
+      if (pl) { const left = aiHpLeft(st, R.active); const r = pl.ko ? 1 : Math.min(1, pl.dmg / Math.max(1, left)) * 0.6; b += r * (pl.d === 0 ? 70 : pl.d === 1 ? 35 : 8) * (pl.ko ? prizeValue(st, R.active) : 1); }
+    }
+    s += sign * b;
+  }
+  return s;
+}
+/* ---------- 숨은 정보 무작위화 (공정성) ---------- */
+function aiDeterminize(st, p) {
+  const s = JSON.parse(JSON.stringify(st));
+  s.log = s.log.slice(-8);
+  const P = s.players[p], O = s.players[1 - p];
+  const mp = P.deck.concat(P.prizes); aiShuffle(mp); P.prizes = mp.splice(0, P.prizes.length); P.deck = mp;
+  if (!O.showHand) { const op = O.hand.concat(O.deck, O.prizes); aiShuffle(op); O.hand = op.splice(0, O.hand.length); O.prizes = op.splice(0, O.prizes.length); O.deck = op; }
+  else { const op = O.deck.concat(O.prizes); aiShuffle(op); O.prizes = op.splice(0, O.prizes.length); O.deck = op; }
+  return s;
+}
+
+/* ---------- 효과 선택(프롬프트) ---------- */
+function aiStepOf(st) { const f = st.fx; return f && f.steps && f.steps[f.pc]; }
+function aiPromptAnswers(st, p, lvl) { // 후보 응답 목록 (앞쪽이 휴리스틱 1순위)
+  const pr = st.prompt; const f = st.fx; const step = aiStepOf(st) || { op: '', args: [] };
+  const owner = f ? f.p : p; const forMe = owner === p;
+  const key = pr.key || '';
+  const mk = v => ({ type: 'answer', id: pr.id, v });
+  if (pr.kind === 'trig') return [{ type: 'trig', yes: true }, { type: 'trig', yes: false }];
+  if (pr.kind === 'show') return [mk(1)];
+  if (pr.kind === 'choose') return pr.options.map((_, i) => mk(i));
+  if (pr.kind === 'number') { const o = []; for (let v = pr.max; v >= pr.min; v--) o.push(mk(v)); return o.slice(0, 6); }
+  if (pr.kind === 'spread') return [mk(aiSpread(st, p, pr))];
+  if (pr.kind === 'slots') {
+    const opts = pr.options.slice();
+    const sc = opts.map(sid => ({ sid, v: aiSlotScore(st, p, sid, step, key, forMe) })).sort((a, b) => b.v - a.v);
+    const n = Math.max(pr.min, Math.min(pr.max, pr.min > 0 ? pr.max : (sc[0] && sc[0].v > -5 ? pr.max : 0)));
+    const out = [mk(sc.slice(0, n).map(x => x.sid))];
+    for (let i = 1; i < Math.min(sc.length, 5); i++) if (n === 1) out.push(mk([sc[i].sid]));
+    if (pr.min === 0 && n > 0) out.push(mk([]));
+    return out;
+  }
+  if (pr.kind === 'cards') {
+    const sel = pr.sel.slice();
+    const purpose = aiCardPurpose(st, p, pr, step, key);
+    let sc = sel.map(i => ({ i, v: aiCardValue(st, pr.p === p ? p : 1 - p, i) }));
+    const takeBest = purpose === 'gain';
+    sc.sort((a, b) => takeBest ? b.v - a.v : a.v - b.v);
+    if (purpose === 'oppDiscard') sc = sel.map(i => ({ i, v: aiCardValue(st, 1 - p, i) })).sort((a, b) => b.v - a.v);
+    let n;
+    if (purpose === 'gain' || purpose === 'oppDiscard') n = pr.max;
+    else if (purpose === 'cost') n = pr.min;
+    else n = pr.min;
+    if (purpose === 'dmgFuel') n = pr.max;
+    // 같은 이름 중복 피하기(서치일 때)
+    let pick = [];
+    if (pr.slots && pr.slots.length) {
+      for (const flt of pr.slots) { const x = sc.find(o => !pick.includes(o.i) && matchCard(st, card(st, o.i), flt, f || {})); if (x) pick.push(x.i); }
+      pick = pick.slice(0, n);
+      if (pick.length < pr.min) pick = sc.slice(0, pr.min).map(o => o.i);
+    } else if (pr.diff) {
+      const seenT = new Set();
+      for (const o of sc) { const t = card(st, o.i).t || card(st, o.i).n; if (!seenT.has(t)) { seenT.add(t); pick.push(o.i); } if (pick.length >= n) break; }
+    } else if (purpose === 'gain') {
+      const names = {};
+      for (const o of sc) { const nm = card(st, o.i).n; names[nm] = (names[nm] || 0) + 1; if (names[nm] <= (card(st, o.i).s === 'E' ? 4 : 1) || sc.length <= n) pick.push(o.i); if (pick.length >= n) break; }
+      for (const o of sc) { if (pick.length >= n) break; if (!pick.includes(o.i)) pick.push(o.i); }
+    } else pick = sc.slice(0, n).map(o => o.i);
+    pick = pick.slice(0, pr.max);
+    while (pick.length < pr.min) { const x = sel.find(i => !pick.includes(i)); if (!x) break; pick.push(x); }
+    const out = [mk(pick)];
+    if (purpose === 'dmgFuel' || (pr.min !== pr.max && lvl >= 3)) {
+      for (let k = pr.min; k <= Math.min(pr.max, pr.min + 4); k++) if (k !== pick.length) out.push(mk(sc.slice(0, k).map(o => o.i)));
+    }
+    if (lvl >= 4 && pr.max === 1 && sc.length > 1) for (const o of sc.slice(1, 4)) out.push(mk([o.i]));
+    return out;
+  }
+  return [mk(pr.min !== undefined ? [] : 0)];
+}
+function aiCardPurpose(st, p, pr, step, key) {
+  const k = key.split(':').slice(2).join(':'); const op = step.op; const a = step.args || [];
+  if (k.startsWith('dt')) return 'cost';
+  if (k.startsWith('candy') || k.startsWith('evo')) return 'gain';
+  if (k.startsWith('en')) { // discE: 공격 비용/데미지 연료인지, 상대 에너지 제거인지
+    const tgt = a[1] || ''; if (/^(D|O|OB|OA)/.test(tgt)) return 'oppDiscard';
+    return /as:/.test(a.join(' ')) ? 'dmgFuel' : 'cost';
+  }
+  if (k.startsWith('mee')) return 'gain';
+  if (k.startsWith('get')) {
+    const from = a[0] || '', dest = a[4] || 'hand';
+    if ((from === 'ohand' || from === 'odiscard') && dest === 'discard') return 'oppDiscard';
+    if (from === 'hand' && (dest === 'discard' || dest.startsWith('deck') || dest === 'lost')) return 'cost';
+    if (pr.p !== p) return 'cost';
+    if (from === 'hand' && dest === 'bench') return 'gain';
+    return 'gain';
+  }
+  return 'gain';
+}
+function aiSlotScore(st, p, sid, step, key, forMe) {
+  const f = findSlot(st, sid); if (!f) return 0; const s = f.slot; const own = f.p === p;
+  const op = step.op || ''; const c = topCard(st, s); const left = aiHpLeft(st, s);
+  const O = st.players[1 - p], P = st.players[p];
+  const spec = (key.match(/slots:([^:]+)/) || [])[1] || '';
+  if (!own) {
+    // 상대 포켓몬 지목: 기절시킬 수 있거나 프라이즈 많이 주는 쪽
+    const my = P.active ? aiBestAtk(st, P.active, s, 0).d : 0;
+    let v = (my >= left ? 100 * prizeValue(st, s) : 0) + (300 - Math.min(300, left)) / 6 + aiSlotWorth(st, s) / 2;
+    if (op === 'gust' || key.endsWith('osw')) { if (f.where === 'bench' && my < left && s.en.length === 0) v += 15; } // 에너지 없는 포켓몬 묶어두기
+    return v;
+  }
+  // 내 포켓몬
+  if (op === 'heal' || op === 'cure') return s.dmg + (s === P.active ? 10 : 0);
+  if (op === 'dmg' || op === 'cnt' || op === 'self' || op === 'koSelf' || (!forMe && op !== 'oswitch')) {
+    // 데미지/나쁜 효과를 받을 내 포켓몬: 덜 중요한 쪽
+    return -aiSlotWorth(st, s) + left / 10;
+  }
+  if (op === 'switch' || op === 'oswitch' || op === 'swapA' || key.endsWith('osw') || spec.startsWith('MB')) {
+    // 배틀필드로 나올 포켓몬: 지금 공격 가능한 강한 포켓몬
+    const D = O.active; const b = D ? aiBestAtk(st, s, D, 0) : { d: 0 };
+    return b.d + (b.d >= (D ? aiHpLeft(st, D) : 999) ? 80 : 0) + left / 8 - retreatCost(st, s) * 3;
+  }
+  if (op === 'get' || op === 'moveE' || op === 'eToHand') {
+    // 에너지 붙일 대상: 부족분이 있는 공격자, 배틀필드 우선
+    const need = Math.min(...(c.at || [['', '']]).map(a => aiDeficit(st, s, a[1]) || 9));
+    return (need > 0 && need < 9 ? 30 - need * 4 : 0) + (s === P.active ? 12 : 0) + aiMaxPotential(c) / 10;
+  }
+  return aiSlotWorth(st, s) / 3 + (s === P.active ? 5 : 0);
+}
+function aiSpread(st, p, pr) {
+  const v = {}; let left = pr.total;
+  const opts = pr.options.map(sid => findSlot(st, sid)).filter(Boolean);
+  const unit = (pr.label || '').includes('번 고르세요') ? +(pr.label.match(/(\d+) 데미지/) || [0, 10])[1] : 10;
+  const enemy = opts.filter(f => f.p !== p).sort((a, b) => aiHpLeft(st, a.slot) - aiHpLeft(st, b.slot));
+  const pool = enemy.length ? enemy : opts;
+  for (const f of pool) {
+    if (left <= 0) break;
+    const need = Math.ceil(aiHpLeft(st, f.slot) / unit);
+    if (need <= left) { v[f.slot.sid] = need; left -= need; }
+  }
+  if (left > 0 && pool.length) { const t = pool.find(f => !v[f.slot.sid]) || pool[0]; v[t.slot.sid] = (v[t.slot.sid] || 0) + left; }
+  return v;
+}
+
+/* ---------- 후보 행동 생성 ---------- */
+function aiCandidates(st, p) {
+  const P = st.players[p], out = [], seen = new Set();
+  const add = a => { const k = JSON.stringify(a); if (!seen.has(k)) { seen.add(k); out.push(a); } };
+  const handU = []; const nm = new Set();
+  for (const i of P.hand) { const c = card(st, i); if (!nm.has(c.i)) { nm.add(c.i); handU.push(i); } }
+  const slots = allSlots(st, p);
+  for (const i of handU) {
+    const c = card(st, i);
+    if (c.s === 'P') {
+      if (isBasicPk(c) && P.bench.length < benchMaxOf(st, p)) add({ type: 'toBench', iid: i });
+      for (const s of slots) if (topCard(st, s).n === c.f || (c.f === 'Eevee' && abPass(st, s).some(x => x.key === 'eeveeex'))) add({ type: 'evolve', iid: i, sid: s.sid });
+      (c.ab || []).forEach((ab, k) => { const pr = parseProg(fxOfAb(ab)); if (pr.trig === 'fromhand') add({ type: 'abilityHand', iid: i, idx: k }); });
+    } else if (c.s === 'E') {
+      if (!st.flags.energy) for (const s of slots) add({ type: 'attachEnergy', iid: i, sid: s.sid });
+    } else if (isTool(c)) {
+      for (const s of slots) if (!s.tl.length) add({ type: 'attachTool', iid: i, sid: s.sid });
+    } else {
+      add({ type: 'trainer', iid: i });
+    }
+  }
+  for (const s of slots) {
+    const c = topCard(st, s);
+    (c.ab || []).forEach((ab, k) => { const pr = parseProg(fxOfAb(ab)); if ((pr.trig === 'once' || pr.trig === 'act') && !pr.manual && pr.steps.length) add({ type: 'ability', sid: s.sid, idx: k }); });
+  }
+  if (st.stadium) { const pr = parseProg(fxOfCard(card(st, st.stadium.iid))); if (pr.trig === 'once' && pr.steps.length && !pr.manual) add({ type: 'stadiumUse', p }); }
+  if (P.active && !st.flags.retreat && P.bench.length) {
+    const rc = retreatCost(st, P.active);
+    if (P.active.en.length >= rc) {
+      const disc = aiRetreatPay(st, P.active, rc);
+      for (const b of P.bench) add({ type: 'retreat', p, sid: b.sid, discard: disc });
+    }
+  }
+  if (P.active) (topCard(st, P.active).at || []).forEach((atk, k) => add({ type: 'attack', p, idx: k }));
+  add({ type: 'endTurn' });
+  // 유효성 검사
+  const ok = [];
+  for (const a of out) { const ns = aiTry(st, p, a); if (ns) ok.push({ a, ns }); }
+  return ok;
+}
+function aiRetreatPay(st, s, rc) {
+  // 남겨야 할 에너지: 특수 에너지는 나중에, 기본 에너지 먼저 지불
+  const en = s.en.slice().sort((x, y) => (isBasicEnergy(card(st, y)) ? 1 : 0) - (isBasicEnergy(card(st, x)) ? 1 : 0));
+  return en.slice(0, rc);
+}
+
+/* ---------- 중급 규칙 정책 ---------- */
+function aiHeuristic(st, p, cands) {
+  const P = st.players[p], O = st.players[1 - p], A = P.active, D = O.active;
+  const by = t => cands.filter(x => x.a.type === t);
+  const trs = by('trainer').map(x => ({ x, c: card(st, x.a.iid) })).map(o => Object.assign(o, { cl: aiTrClass(o.c) }));
+  const items = trs.filter(o => !isSupporter(o.c) && !isStadium(o.c));
+  const it = pred => items.find(o => pred(o.cl, o.c));
+  const atks = by('attack');
+  const benchMax = benchMaxOf(st, p);
+  const koNow = () => A && D && aiBestAtk(st, A, D, 0).d >= aiHpLeft(st, D);
+  // 0) 지금 바로 기절시킬 수 있고 손해 볼 게 없으면: 그래도 전개는 먼저 (공격하면 차례가 끝나므로)
+  // 1) 전개: 기본 포켓몬 벤치 (최대 5, 너무 많은 지원 포켓몬은 자제)
+  for (const x of by('toBench')) if (P.bench.length < Math.min(benchMax, 5)) return x;
+  for (const x of by('abilityHand')) if (P.bench.length < benchMax) return x;
+  // 2) 진화 (공격력 높은 쪽 먼저)
+  const evo = by('evolve').sort((a, b) => aiMaxPotential(card(st, b.a.iid)) - aiMaxPotential(card(st, a.a.iid)));
+  if (evo.length) return evo[0];
+  // 3) 이상한사탕 / 서치 아이템 / 드로우 아이템
+  let o;
+  if ((o = it(cl => cl.candy))) return o.x;
+  if ((o = it((cl, c) => cl.search && !cl.gust && !cl.discE && !cl.heal && aiDeckSafe(st, p, fxOfCard(c))))) return o.x;
+  if ((o = it((cl, c) => cl.draw && !cl.gust && aiDeckSafe(st, p, fxOfCard(c))))) return o.x;
+  // 4) 특성 (드로우/서치/가속) — 자해·차례 종료 특성 제외
+  for (const x of by('ability')) {
+    const f = findSlot(st, x.a.sid); const ab = topCard(st, f.slot).ab[x.a.idx]; const fx = fxOfAb(ab); const ops = aiOps(fx);
+    if (ops.some(o => ['self', 'koSelf', 'endturn', 'slotToDeck', 'scoop'].includes(o)) && !(ops.includes('draw') && P.hand.length <= 2)) continue;
+    if (!aiDeckSafe(st, p, fx)) continue;
+    return x;
+  }
+  // 5) 서포트
+  const sups = trs.filter(o => isSupporter(o.c));
+  const kb = A && O.bench.find(b => { const pl = aiBestAtk(st, A, b, st.flags.energy ? 0 : 1); return pl.d >= aiHpLeft(st, b); });
+  const gustGood = kb && !koNow() && !st.flags.attacked;
+  if (sups.length && !st.flags.supporter) {
+    const g = sups.find(o => o.cl.gust); if (g && gustGood) return g.x;
+    const dr = sups.filter(o => (o.cl.draw || o.cl.search) && !o.cl.gust && aiDeckSafe(st, p, fxOfCard(o.c)));
+    dr.sort((a, b) => aiNetDraw(st, p, fxOfCard(b.c)) - aiNetDraw(st, p, fxOfCard(a.c)));
+    if (dr.length && P.hand.length <= 7) return dr[0].x;
+    const other = sups.find(o => !o.cl.gust && !o.cl.manual && !o.cl.draw);
+    if (other && P.hand.length <= 4) return other.x;
+  }
+  // 6) 아이템 게스트(캐처류): 벤치를 기절시킬 수 있을 때
+  if ((o = it(cl => cl.gust)) && gustGood) return o.x;
+  if ((o = it(cl => cl.discE)) && D && D.en.length >= 2) return o.x;
+  if ((o = it(cl => cl.heal)) && A && A.dmg >= 60) return o.x;
+  // 7) 스타디움
+  const stads = trs.filter(o => isStadium(o.c));
+  if (stads.length && (!st.stadium || ownerOf(st.stadium.iid) !== p)) return stads[0].x;
+  // 8) 주력 공격수 계획에 따라 에너지/도구
+  const plan = aiPlan(st, p, !st.flags.energy);
+  const ens = by('attachEnergy');
+  if (ens.length) {
+    let best = null;
+    for (const x of ens) {
+      const f = findSlot(st, x.a.sid); const sl = f.slot; const c = topCard(st, sl); const e = card(st, x.a.iid);
+      const et = isBasicEnergy(e) ? (e.t || 'C') : '*';
+      let v = -1;
+      for (const atk of (c.at || [])) {
+        const before = aiDeficit(st, sl, atk[1]), after = aiDeficit(st, sl, atk[1], et);
+        if (before > 0 && after < before) v = Math.max(v, aiAtkBase(atk) / 10 + (after === 0 ? 24 : 10 / after));
+      }
+      if (v < 0) continue;
+      if (plan && plan.sid === sl.sid) v += 60;
+      v += sl.en.length * 6 + (sl === A ? 5 : 0);
+      if (!best || v > best.v) best = { x, v };
+    }
+    if (best) return best.x;
+  }
+  const tools = by('attachTool');
+  if (tools.length) { const t = tools.find(x => plan && x.a.sid === plan.sid) || tools.find(x => A && x.a.sid === A.sid) || tools[0]; return t; }
+  // 스타디움 효과: 이득이 확실한 것(드로우·서치·회복)만, 패를 덱으로 되돌리는 효과는 쓰지 않음
+  for (const x of by('stadiumUse')) {
+    const fx = fxOfCard(card(st, st.stadium.iid)); const ops = aiOps(fx);
+    if (ops.includes('endturn') || /get hand/.test(fx) || /(^|;)\s*hand /.test(fx)) continue;
+    if (ops.some(o => ['draw', 'get', 'heal'].includes(o)) && aiDeckSafe(st, p, fx)) return x;
+  }
+  // 9) 후퇴/교체: 계획한 공격수가 벤치에 있고 지금 공격 가능하면
+  if (A && plan && !plan.active && plan.d0 === 0 && !(A.cond.slp || A.cond.par)) {
+    const myA = D ? aiBestAtk(st, A, D, 0) : { d: 0 };
+    if (plan.ko || plan.dmg >= myA.d + 30) {
+      const rs = by('retreat').find(x => x.a.sid === plan.sid && aiBestAtk(x.ns, x.ns.players[p].active, x.ns.players[1 - p].active || x.ns.players[p].active, 0).d > 0);
+      if (rs) return rs;
+      const sw = it(cl => cl.switch && !cl.gust); if (sw) return sw.x;
+    }
+  }
+  if (A && (A.cond.slp || A.cond.par) && plan && !plan.active) { const sw = it(cl => cl.switch && !cl.gust); if (sw) return sw.x; }
+  // 10) 공격: 기절 우선, 아니면 최대 데미지, 데미지 0이면 유틸 기술
+  if (atks.length) {
+    let best = null;
+    for (const x of atks) {
+      const atk = topCard(st, A).at[x.a.idx]; const fx = fxOfAtk(atk);
+      const d = D ? aiEstDmg(st, A, D, atk) : 0; const ko = D && d >= aiHpLeft(st, D);
+      const util = aiOps(fx).some(o => ['get', 'draw', 'evoFromDeck', 'benchSelf', 'moveE', 'cond', 'heal'].includes(o)) ? 18 : 0;
+      const selfCost = /discE \S+ A/.test(fx) ? 14 : 0;
+      const v = (ko ? 600 + 100 * prizeValue(st, D) : d) + util - selfCost;
+      if (!best || v > best.v) best = { x, v };
+    }
+    if (best && best.v > 0) return best.x;
+  }
+  return cands.find(x => x.a.type === 'endTurn') || cands[0];
+}
+
+/* ---------- 초급 ---------- */
+function aiRandomPolicy(st, p, cands) {
+  const W = { toBench: 3, evolve: 3, attachEnergy: 2.5, attachTool: 1, trainer: 1.6, ability: 1.2, abilityHand: 1, stadiumUse: .5, retreat: .25, attack: 1.8, endTurn: .7 };
+  const P = st.players[p];
+  if (P.bench.length >= 3) W.toBench = .8;
+  let tot = 0; const w = cands.map(x => { const v = W[x.a.type] || .5; tot += v; return v; });
+  let r = Math.random() * tot;
+  for (let i = 0; i < cands.length; i++) { r -= w[i]; if (r <= 0) return cands[i]; }
+  return cands[cands.length - 1];
+}
+
+/* ---------- 시뮬레이션 ---------- */
+// 프롬프트·프라이즈·다음 포켓몬 등을 휴리스틱으로 처리하며 진행 (누가 고르든)
+function aiSettle(st, guard) {
+  let n = 0;
+  while (n++ < (guard || 25)) {
+    if (st.phase === 'over') return st;
+    if (st.prompt) { const q = st.prompt.p; const ans = aiPromptAnswers(st, q, 2)[0]; const ns = aiTry(st, q, ans) || aiTry(st, q, { type: 'cancelFx' }); if (!ns) return st; st = ns; continue; }
+    if (st.phase !== 'play') return st;
+    let moved = false;
+    for (const q of [0, 1]) {
+      const Q = st.players[q];
+      if (Q.pend > 0 && Q.prizes.length) { st = aiTry(st, q, { type: 'takePrize', p: q, idx: 0 }) || st; moved = true; break; }
+      if (!Q.active && Q.bench.length) { const best = aiBestPromote(st, q); st = aiTry(st, q, { type: 'promote', sid: best }) || st; moved = true; break; }
+    }
+    if (!moved) return st;
+  }
+  return st;
+}
+function aiBestPromote(st, q) {
+  const Q = st.players[q], O = st.players[1 - q];
+  let best = null;
+  for (const b of Q.bench) {
+    const d = O.active ? aiBestAtk(st, b, O.active, 1).d : aiMaxPotential(topCard(st, b));
+    const v = d + aiHpLeft(st, b) / 6 - retreatCost(st, b) * 4 + (O.active && d >= aiHpLeft(st, O.active) ? 60 : 0);
+    if (!best || v > best.v) best = { sid: b.sid, v };
+  }
+  return best ? best.sid : Q.bench[0].sid;
+}
+// 현재 차례를 중급 정책으로 끝까지 진행
+function aiRollout(st, p, limit) {
+  let n = 0; const sig = {};
+  st = aiSettle(st);
+  while (n++ < (limit || 30) && st.phase === 'play' && st.cur === p) {
+    st = aiSettle(st);
+    if (st.phase !== 'play' || st.cur !== p) break;
+    if (st.flags.attacked) { st = aiTry(st, p, { type: 'endTurn' }) || st; break; }
+    const cands = aiCandidates(st, p).filter(x => { const k = JSON.stringify(x.a); return (sig[k] || 0) < 2; });
+    if (!cands.length) break;
+    const x = aiHeuristic(st, p, cands); sig[JSON.stringify(x.a)] = (sig[JSON.stringify(x.a)] || 0) + 1;
+    st = x.ns;
+  }
+  st = aiSettle(st);
+  if (st.phase === 'play' && st.cur === p) st = aiTry(st, p, { type: 'endTurn' }) || st;
+  return aiSettle(st);
+}
+function aiScoreAfter(ns, p, deep) {
+  ns = aiSettle(ns);
+  const end = aiRollout(ns, p, 24);
+  if (!deep || end.phase !== 'play' || end.cur === p) return aiEval(end, p);
+  // 최상급: 상대의 다음 차례를 (가정한 패로) 진행해 본 뒤 평가 — 반격까지 고려
+  const after = aiRollout(end, 1 - p, 24);
+  return 0.35 * aiEval(end, p) + 0.65 * aiEval(after, p);
+}
+
+/* ---------- 결정 ---------- */
+function aiMain(st, p, lvl) {
+  const cands = aiCandidates(st, p);
+  if (!cands.length) return { type: 'endTurn' };
+  if (lvl <= 1) return aiRandomPolicy(st, p, cands).a;
+  if (lvl === 2) return aiHeuristic(st, p, cands).a;
+  // 상급/최상급: 시뮬레이션 평가
+  const samples = lvl >= 4 ? 2 : 1, deep = lvl >= 4;
+  const t0 = Date.now(), budget = lvl >= 4 ? 2200 : 700;
+  const hint = aiHeuristic(st, p, cands).a;
+  const scored = [];
+  // 휴리스틱 1순위를 먼저 평가 → 시간 초과 시에도 안전
+  const order = cands.slice().sort((x, y) => (JSON.stringify(y.a) === JSON.stringify(hint)) - (JSON.stringify(x.a) === JSON.stringify(hint)));
+  for (const x of order) {
+    if (Date.now() - t0 > budget && scored.length) break;
+    let tot = 0;
+    for (let k = 0; k < samples; k++) {
+      const base = k === 0 && samples === 1 ? aiDeterminize(st, p) : aiDeterminize(st, p);
+      const ns = aiTry(base, p, x.a); if (!ns) { tot += -1e5; continue; }
+      tot += aiScoreAfter(ns, p, deep);
+    }
+    let v = tot / samples;
+    if (JSON.stringify(x.a) === JSON.stringify(hint)) v += 3; // 동점이면 안정적인 수
+    if (x.a.type === 'endTurn') v -= 2;
+    scored.push({ a: x.a, v });
+  }
+  scored.sort((a, b) => b.v - a.v);
+  // 최상급: 상위 후보 몇 개를 더 많은 가정으로 다시 평가 (운에 덜 흔들리게)
+  if (lvl >= 4 && scored.length > 1 && scored[0].a.type !== 'endTurn') {
+    const top = scored.slice(0, 3);
+    for (const x of top) {
+      let tot = x.v * samples, n = samples;
+      for (let k = 0; k < 4 && Date.now() - t0 < budget * 1.6; k++) { const ns = aiTry(aiDeterminize(st, p), p, x.a); if (!ns) continue; tot += aiScoreAfter(ns, p, deep); n++; }
+      x.v = tot / n;
+    }
+    top.sort((a, b) => b.v - a.v);
+    return top[0].a;
+  }
+  return scored[0].a;
+}
+function aiAnswer(st, p, lvl) {
+  const opts = aiPromptAnswers(st, p, lvl);
+  if (lvl <= 1) { const pr = st.prompt; if (pr.kind === 'cards') { const sel = aiShuffle(pr.sel.slice()); const n = pr.min + aiRand(pr.max - pr.min + 1); return { type: 'answer', id: pr.id, v: sel.slice(0, n) }; } return aiPick(opts); }
+  if (lvl === 2 || opts.length === 1) return opts[0];
+  // 상급+: 각 응답을 시뮬레이션해 고름
+  const deep = lvl >= 4, samples = lvl >= 4 ? 2 : 1; let best = null;
+  const t0 = Date.now();
+  for (const a of opts.slice(0, lvl >= 4 ? 8 : 4)) {
+    if (best && Date.now() - t0 > 900) break;
+    let tot = 0;
+    for (let k = 0; k < samples; k++) {
+      const ns = aiTry(aiDeterminize(st, p), p, a); if (!ns) { tot -= 1e5; continue; }
+      const me = ns.cur === p && ns.phase === 'play';
+      tot += me ? aiScoreAfter(ns, p, deep) : aiEval(aiSettle(ns), p, deep);
+    }
+    const v = tot / samples + (a === opts[0] ? 2 : 0);
+    if (!best || v > best.v) best = { a, v };
+  }
+  return best.a;
+}
+function aiSetup(st, p, lvl) {
+  const P = st.players[p];
+  if (P.ready) return null;
+  if (P.bonus > 0 && (lvl > 1 || Math.random() < .7)) return { type: 'bonusDraw', p };
+  const basics = P.hand.filter(i => card(st, i).s === 'P' && isBasicPk(card(st, i)));
+  if (!P.active) {
+    let pick;
+    if (lvl <= 1) pick = aiPick(basics);
+    else {
+      // 시작 포켓몬: 후퇴 비용 낮고 HP 높으며, 진화 라인의 핵심(진화 카드가 패에 있는)은 벤치로
+      const sc = basics.map(i => { const c = card(st, i); const evoInHand = P.hand.some(h => card(st, h).f === c.n); return { i, v: (c.hp || 0) / 10 - (c.rc || 0) * 6 + (isEx(c) ? -4 : 0) - (evoInHand ? 5 : 0) + (c.at || []).some(a => a[1].length <= 1 && aiOps(fxOfAtk(a)).some(o => ['get', 'draw', 'benchSelf'].includes(o))) * 8 }; });
+      sc.sort((a, b) => b.v - a.v); pick = sc[0].i;
+    }
+    return { type: 'toActive', iid: pick };
+  }
+  const maxB = lvl <= 1 ? 2 + aiRand(3) : 5;
+  if (P.bench.length < Math.min(maxB, benchMaxOf(st, p))) { const b = basics.find(i => i); if (b) return { type: 'toBench', iid: b }; }
+  return { type: 'ready', p };
+}
+function aiAction(st, p, lvl) {
+  if (!st || st.phase === 'over') return null;
+  try {
+    if (st.prompt) return st.prompt.p === p ? aiAnswer(st, p, lvl) : null;
+    if (st.phase === 'toss') return st.tossWinner === p ? { type: 'chooseFirst', first: lvl <= 1 ? aiRand(2) : p } : null;
+    if (st.phase === 'setup') return aiSetup(st, p, lvl);
+    if (st.phase !== 'play') return null;
+    const P = st.players[p], O = st.players[1 - p];
+    if (P.pend > 0 && P.prizes.length) return { type: 'takePrize', p, idx: aiRand(P.prizes.length) };
+    if (!P.active && P.bench.length) return { type: 'promote', sid: lvl <= 1 ? aiPick(P.bench).sid : aiBestPromote(st, p) };
+    if (st.cur !== p) return null;
+    if (O.pend > 0 || (!O.active && O.bench.length)) return null; // 상대가 프라이즈/새 포켓몬을 낼 때까지 대기
+    if (st.flags.attacked) return { type: 'endTurn' };
+    // 한 차례에 너무 많은 행동 방지
+    const k = st.turn + ':' + p; AI.cache[k] = (AI.cache[k] || 0) + 1;
+    if (AI.cache[k] > 60) return { type: 'endTurn' };
+    return aiMain(st, p, lvl);
+  } catch (e) {
+    console.error('AI error', e);
+    if (st.prompt && st.prompt.p === p) return { type: 'cancelFx' };
+    if (st.phase === 'play' && st.cur === p) return { type: 'endTurn' };
+    return null;
+  }
+}
 /* ===== 공통 유틸 ===== */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -1652,7 +2296,7 @@ for (const id in SETS) { const code = SETS[id][1]; if (code) (CODE2SET[code] = C
 CODE2SET.MEE = ['sve']; CODE2SET.SVE = ['sve']; CODE2SET.ENERGY = ['sve'];
 
 const App = {
-  screen: 'home', mode: null, me: 0, view: 0, st: null, hist: [], lastLog: 0,
+  screen: 'home', mode: null, me: 0, view: 0, st: null, hist: [], histBy: [], lastLog: 0, aiLv: 2, aiBusy: false, aiT: null,
   settings: Object.assign({ img: true, autoView: true, showOpp: false, name: '' }, LS.get('ptcgp-settings', {})),
   imgOK: null, pick: null, viewer: null, effect: null, peer: null, conn: null, decksUsed: null
 };
@@ -1704,6 +2348,7 @@ function imgURL(c, large) {
   if (!c || !c.g) return '';
   const k = c.g[0], x = c.g.slice(1);
   if (k === 'p') return `https://images.pokemontcg.io/${x}${large ? '_hires' : ''}.png`;
+  if (k === 't') return `https://assets.tcgdex.net/en/${x}/${large ? 'high' : 'low'}.webp`;
   return `https://images.scrydex.com/pokemon/${x}/${large ? 'large' : 'small'}`;
 }
 const STAGE_KO = { Basic: '기본', 'Stage 1': '1진화', 'Stage 2': '2진화' };
@@ -1732,7 +2377,7 @@ function face(cid, extra = '', attrs = '') {
   } else {
     body = `<div class="h"><b>${esc(cname(c))}</b></div><div class="st">${stageLabel(c)}</div><div class="tx">${esc(koOfCard(c).slice(0, 140))}</div>`;
   }
-  const img = App.settings.img && App.imgOK !== false && c.g ? `<img src="${imgURL(c)}" alt="" loading="lazy" decoding="async" draggable="false">` : '';
+  const img = App.settings.img && App.imgOK !== false && c.g ? `<img src="${imgURL(c)}" alt="" loading="lazy" decoding="async" draggable="false"${c.g2 ? ` data-alt="${imgURL({ g: c.g2 })}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()"` : ' onerror="this.remove()"'}>` : '';
   return `<div class="cd ${frameOf(c)} ${extra}" data-cid="${esc(cid)}" ${attrs}><div class="cf">${body}</div>${img}</div>`;
 }
 const back = (extra = '', attrs = '') => `<div class="cd back ${extra}" ${attrs}></div>`;
@@ -1758,7 +2403,7 @@ function showDetail(cid) {
   if (innerWidth >= 1100 && App.screen === 'game') { $('#detail').innerHTML = detailHTML(cid); return; }
   modal({ title: '카드 보기', wide: true, html: detailHTML(cid, true), buttons: [{ label: '닫기' }] });
 }
-document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG') t.remove(); }, true);
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.alt) t.remove(); }, true);
 (function probe() {
   const im = new Image();
   im.onload = () => { App.imgOK = true; };
@@ -1840,7 +2485,7 @@ function renderHome() {
   const sel2 = s.lastDeck2 && deckById(s.lastDeck2) ? s.lastDeck2 : META[3].id;
   $('#home').innerHTML = `
   <section class="hero"><div><h1>포카 연습장</h1>
-    <p>포켓몬 카드 게임 스탠다드(H·I·J 레귤레이션) 카드 ${CDB.cards.length.toLocaleString()}장으로 덱을 짜고, 혼자 또는 친구와 1:1로 연습하는 무료 웹 테이블이에요. 기본 룰과 카드 효과 대부분이 자동으로 처리되고, 모든 카드 텍스트가 한국어로 나와요.</p>
+    <p>포켓몬 카드 게임 스탠다드(H·I·J 레귤레이션) 카드 ${CDB.cards.length.toLocaleString()}장으로 덱을 짜고, 혼자, AI와, 또는 친구와 1:1로 연습하는 무료 웹 테이블이에요. 기본 룰과 카드 효과 대부분이 자동으로 처리되고, 모든 카드 텍스트가 한국어로 나와요.</p>
     ${App.imgOK === false ? '<p class="note">지금 환경에서는 카드 이미지 서버에 접속할 수 없어 카드를 텍스트로 보여 줘요. 직접 배포한 주소(GitHub Pages 등)에서는 실제 카드 이미지가 나옵니다.</p>' : ''}
     </div><div class="fan" aria-hidden="true">${back()}${back()}${back()}${back()}</div></section>
   <section class="cards3">
@@ -1848,6 +2493,12 @@ function renderHome() {
       <label>내 덱<select id="h-d1">${deckOptions(sel)}</select></label>
       <label>상대 덱<select id="h-d2">${deckOptions(sel2)}</select></label>
       <div class="rowb"><button class="pri" id="h-solo">연습 시작</button><button id="h-rand">랜덤 매치</button></div></div>
+    <div class="box ai"><h2>AI와 연습</h2><p class="mute" style="margin:0">컴퓨터 상대와 대전해요. 난이도를 고르세요.</p>
+      <div class="lv" role="radiogroup" aria-label="AI 난이도">${[1, 2, 3, 4].map(l => `<button data-lv="${l}" class="${(s.aiLv || 2) === l ? 'on' : ''}" role="radio" aria-checked="${(s.aiLv || 2) === l}">${AI_LEVELS[l]}</button>`).join('')}</div>
+      <p class="mute lvd" id="h-lvd">${AI_DESC[s.aiLv || 2]}</p>
+      <label>내 덱<select id="h-d4">${deckOptions(sel)}</select></label>
+      <label>AI 덱<select id="h-d5"><option value="__rand">🎲 무작위 메타 덱</option>${deckOptions(s.lastDeckAI || '')}</select></label>
+      <div class="rowb"><button class="pri" id="h-ai">AI와 시작</button></div></div>
     <div class="box"><h2>친구와 1:1</h2><p class="mute" style="margin:0">서버 없이 브라우저끼리 바로 연결(P2P)해요. 한 명이 방을 만들고 코드를 알려 주세요.</p>
       <label>내 이름<input id="h-name" maxlength="12" value="${esc(s.name || '')}" placeholder="트레이너"></label>
       <label>사용할 덱<select id="h-d3">${deckOptions(sel)}</select></label>
@@ -1859,7 +2510,7 @@ function renderHome() {
   </section>
   <div class="foot">
     <p><button class="sm" id="h-help">사용법 · 규칙 안내</button> <button class="sm" id="h-img">카드 이미지 ${s.img ? '켜짐' : '꺼짐'}</button></p>
-    <p>비공식 팬 연습 도구입니다. 포켓몬·포켓몬 카드 게임 관련 상표와 카드 이미지·텍스트의 권리는 (주)포켓몬, Nintendo, Creatures, GAME FREAK에 있어요. 카드 데이터: PokemonTCG/pokemon-tcg-data (영문, 2026.11 Delta Reign까지), 한국어 포켓몬 이름: PokeAPI. 카드 텍스트 한국어 번역과 자동 효과 스크립트는 이 앱에서 직접 만든 것으로, 공식 한국어 카드 문구와 다를 수 있어요.</p></div>`;
+    <p>비공식 팬 연습 도구입니다. 포켓몬·포켓몬 카드 게임 관련 상표와 카드 이미지·텍스트의 권리는 (주)포켓몬, Nintendo, Creatures, GAME FREAK에 있어요. 카드 데이터: PokemonTCG/pokemon-tcg-data (영문, 2026.11 Delta Reign까지) + TCGdex(프로모 보충). 한국어 이름: 포켓몬은 PokeAPI, 트레이너스는 한국 공식 카드 목록 기준. 기술·효과 문구 번역과 자동 효과 스크립트는 이 앱에서 직접 만든 것으로, 공식 한국어 카드 문구와 다를 수 있어요.</p></div>`;
   const rd = () => { s.lastDeck = $('#h-d1').value; s.lastDeck2 = $('#h-d2').value; s.name = $('#h-name').value.trim(); saveSettings(); };
   $('#h-solo').onclick = () => { rd(); startSolo(deckById(s.lastDeck), deckById(s.lastDeck2)); };
   $('#h-rand').onclick = () => { const a = META[Math.floor(Math.random() * META.length)]; let b; do b = META[Math.floor(Math.random() * META.length)]; while (b === a); startSolo(a, b); };
@@ -1869,6 +2520,12 @@ function renderHome() {
   $('#h-join').onclick = () => { rd(); s.lastDeck = $('#h-d3').value; saveSettings(); Net.join($('#h-code').value.trim().toUpperCase(), deckById($('#h-d3').value)); };
   $('#h-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#h-join').click(); });
   $('#h-help').onclick = help;
+  if (s.lastDeckAI && deckById(s.lastDeckAI)) $('#h-d5').value = s.lastDeckAI;
+  $$('[data-lv]').forEach(b => b.onclick = () => { s.aiLv = +b.dataset.lv; saveSettings(); $$('[data-lv]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); $('#h-lvd').textContent = AI_DESC[s.aiLv]; });
+  $('#h-ai').onclick = () => { rd(); s.lastDeck = $('#h-d4').value; s.lastDeckAI = $('#h-d5').value; saveSettings();
+    const mine = deckById(s.lastDeck); let opp = s.lastDeckAI === '__rand' ? null : deckById(s.lastDeckAI);
+    if (!opp) { const pool = META.filter(d => d.id !== mine.id); opp = pool[Math.floor(Math.random() * pool.length)]; }
+    startAI(mine, opp, s.aiLv || 2); };
   $('#h-img').onclick = () => { s.img = !s.img; saveSettings(); renderHome(); };
 }
 function startSolo(d1, d2) {
@@ -1903,6 +2560,10 @@ function help() {
   <h4>수동 보정</h4><ul>
   <li>규칙상 막히는 동작도 “그래도 진행”으로 강제할 수 있어요 (카드 효과로 예외가 생길 때).</li>
   <li>데미지 ±10/직접 입력, 최대 HP 보정, 특수상태, 벤치 크기(5/8), 카드 이동 어디로든 가능.</li></ul>
+  <h4>AI와 연습</h4><ul>
+  <li>난이도: <b>초급</b>(대체로 무작위) · <b>중급</b>(기본 전개·공격 규칙) · <b>상급</b>(수마다 시뮬레이션) · <b>최상급</b>(숨은 정보를 여러 번 가정하고 상대 반격까지 계산).</li>
+  <li>AI는 내 패·덱 순서·자기 프라이즈를 보지 않아요. 메뉴(☰)에서 AI 속도와 'AI 패 보기(연습용)'를 바꿀 수 있어요.</li>
+  <li>↶ 되돌리기는 AI의 행동까지 한꺼번에 되돌려 내 마지막 수 직전으로 돌아가요.</li></ul>
   <h4>친구와 온라인 대전</h4><ul>
   <li>한 명이 [방 만들기] → 6자리 코드를 친구에게 알려 주면, 친구가 코드를 넣고 [참가]. PeerJS 공개 중계 서버로 연결만 맺고 게임 데이터는 브라우저끼리 직접 주고받아요.</li>
   <li>회사·학교 망처럼 P2P가 막힌 네트워크에서는 연결이 안 될 수 있어요. 이럴 땐 휴대폰 핫스팟 등 다른 네트워크로 시도해 보세요.</li></ul>` });
@@ -1935,7 +2596,9 @@ function filtered() {
     if (f.set && c.e !== f.set) return false;
     if (q) {
       const hay = c._hay || (c._hay = (c.n + ' ' + (c.k || '') + ' ' + (c.at || []).map(a => a[0] + ' ' + (a[4] || '') + ' ' + a[3] + ' ' + koOfAtk(a)).join(' ') + ' ' + (c.ab || []).map(a => a[0] + ' ' + (a[2] || '') + ' ' + koOfAb(a)).join(' ') + ' ' + (c.s !== 'P' ? koOfCard(c) : '')).toLowerCase());
-      if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
+      const nm = c._nm || (c._nm = (c.n + ' ' + (c.k || '') + ' ' + (c.a || '')).toLowerCase().replace(/[\s·.\-']/g, ''));
+      c._nh = nm.includes(q.replace(/[\s·.\-']/g, ''));
+      if (!c._nh && !q.split(/\s+/).every(w => hay.includes(w) || nm.includes(w) || (c.a || '').toLowerCase().includes(w))) return false;
     }
     return true;
   });
@@ -1947,6 +2610,7 @@ function filtered() {
   if (f.sort === 'name') l.sort((a, b) => cname(a).localeCompare(cname(b), 'ko'));
   else if (f.sort === 'hp') l.sort((a, b) => (b.hp || 0) - (a.hp || 0));
   else if (f.sort === 'new') l = l.slice().reverse().sort((a, b) => so[a.s] - so[b.s]);
+  if (q) l = l.filter(c => c._nh).concat(l.filter(c => !c._nh));
   return l;
 }
 function renderBuilder() {
@@ -2064,7 +2728,8 @@ addEventListener('resize', () => { if (App.screen === 'game') { layout(); render
 
 const ST = () => App.st;
 const isSolo = () => App.mode === 'solo';
-const canSee = p => isSolo() ? (p === App.view || App.settings.showOpp) : p === App.me;
+const isAI = () => App.mode === 'ai';
+const canSee = p => isSolo() ? (p === App.view || App.settings.showOpp) : (p === App.me || (isAI() && App.settings.showAiHand));
 function viewerP() { return isSolo() ? App.view : App.me; }
 
 function renderGame() {
@@ -2088,7 +2753,7 @@ function renderBar() {
     <span class="who">${curName}</span>
     <span class="fl">${st.phase === 'play' ? [['energy', '에너지'], ['supporter', '서포트'], ['retreat', '후퇴'], ['attacked', '공격']].map(([k, l]) => `<span class="flag ${f[k] ? 'used' : ''}">${l}</span>`).join('') : ''}</span>
     <span class="sp"></span>
-    ${isSolo() ? `<button id="g-view" title="시점 전환">⇅ ${esc(P[App.view].name)}</button>` : `<span class="mute" style="font-size:12px">${Net.conn && Net.conn.open ? '🟢 연결됨' : '🔴 연결 끊김'}</span>`}
+    ${isSolo() ? `<button id="g-view" title="시점 전환">⇅ ${esc(P[App.view].name)}</button>` : isAI() ? `<span class="mute" style="font-size:12px">🤖 AI ${AI_LEVELS[App.aiLv]}${App.aiBusy ? ' <span class="aibusy">생각 중…</span>' : ''}</span>` : `<span class="mute" style="font-size:12px">${Net.conn && Net.conn.open ? '🟢 연결됨' : '🔴 연결 끊김'}</span>`}
     <button id="g-coin" title="동전 던지기">🪙</button><button id="g-undo" title="되돌리기">↶</button>
     <button id="g-end" class="${my ? 'pri' : ''}" ${my ? '' : 'disabled'}>턴 종료</button>
     <button class="sidetog" id="g-side">로그</button>`;
@@ -2103,7 +2768,7 @@ function gameMenu(e) {
   const st = ST(), s = App.settings;
   openMenu(e.clientX, e.clientY + 10, [
     { h: '게임' },
-    isSolo() || App.mode === 'host' ? { label: '🔁 같은 덱으로 재경기', fn: () => ask('재경기', '지금 게임을 끝내고 같은 덱으로 다시 시작할까요?', '재경기', rematch) } : null,
+    isSolo() || isAI() || App.mode === 'host' ? { label: '🔁 같은 덱으로 재경기', fn: () => ask('재경기', '지금 게임을 끝내고 같은 덱으로 다시 시작할까요?', '재경기', rematch) } : null,
     st.phase === 'play' ? { label: '🏳 기권', fn: () => ask('기권', '정말 기권할까요?', '기권', () => act({ type: 'concede', p: viewerP() }), 'dang') } : null,
     { label: '📋 덱 리스트 보기', fn: deckListView },
     { label: '✏️ 메모를 로그에 남기기', fn: () => modal({ title: '메모', html: '<input id="nt" style="width:100%" maxlength="200">', buttons: [{ label: '취소' }, { label: '남기기', cls: 'pri', fn: () => { const t = $('#nt').value.trim(); if (t) act({ type: 'note', p: viewerP(), text: t }); } }] }) },
@@ -2111,9 +2776,11 @@ function gameMenu(e) {
     { label: `🖼 카드 이미지: ${s.img ? '켜짐' : '꺼짐'}`, fn: () => { s.img = !s.img; saveSettings(); renderGame(); } },
     isSolo() ? { label: `🔄 시점 자동 전환: ${s.autoView ? '켜짐' : '꺼짐'}`, fn: () => { s.autoView = !s.autoView; saveSettings(); if (s.autoView) autoView(); renderGame(); } } : null,
     isSolo() ? { label: `👁 상대 패 보기: ${s.showOpp ? '켜짐' : '꺼짐'}`, fn: () => { s.showOpp = !s.showOpp; saveSettings(); renderGame(); } } : null,
+    isAI() ? { label: `👁 AI 패 보기(연습용): ${s.showAiHand ? '켜짐' : '꺼짐'}`, fn: () => { s.showAiHand = !s.showAiHand; saveSettings(); renderGame(); } } : null,
+    isAI() ? { label: `⏱ AI 속도: ${AI_SPEED_KO[s.aiSpeed || 'normal']}`, fn: () => { const o = ['slow', 'normal', 'fast']; s.aiSpeed = o[(o.indexOf(s.aiSpeed || 'normal') + 1) % 3]; saveSettings(); toast('AI 속도: ' + AI_SPEED_KO[s.aiSpeed]); } } : null,
     { label: '❓ 사용법', fn: help },
     { hr: 1 },
-    { label: '🏠 로비로 나가기', fn: () => ask('나가기', '게임을 끝내고 로비로 갈까요?', '나가기', () => { Net.close(); App.st = null; show('home'); }, 'dang') }
+    { label: '🏠 로비로 나가기', fn: () => ask('나가기', '게임을 끝내고 로비로 갈까요?', '나가기', () => { aiStop(); Net.close(); App.st = null; show('home'); }, 'dang') }
   ]);
 }
 function deckListView() {
@@ -2185,7 +2852,7 @@ function bannerHTML() {
     return `<div class="banner low"><b>${esc(P.name)}: 기본 포켓몬을 배틀필드에 1장, 벤치에 원하는 만큼 놓으세요</b><span class="mute">패의 카드를 끌어 놓거나 눌러서 고르세요. ${P.mull ? `멀리건 ${P.mull}회.` : ''}</span><div class="bb">${P.bonus ? `<button data-bn="bonus">상대 멀리건 보너스 드로우 (${P.bonus})</button>` : ''}<button class="pri" data-bn="ready" ${P.active ? '' : 'disabled'}>준비 완료</button></div></div>`;
   }
   if (st.phase === 'over') {
-    return `<div class="banner"><h2 style="font-size:34px">${st.winner < 0 ? '무승부' : `🏆 ${esc(st.players[st.winner].name)} 승리`}</h2><span>${esc(st.reason)}</span><div class="bb">${isSolo() || App.mode === 'host' ? '<button class="pri" data-bn="rematch">재경기</button>' : ''}<button data-bn="home">로비로</button></div></div>`;
+    return `<div class="banner"><h2 style="font-size:34px">${st.winner < 0 ? '무승부' : `🏆 ${esc(st.players[st.winner].name)} 승리`}</h2><span>${esc(st.reason)}</span><div class="bb">${isSolo() || isAI() || App.mode === 'host' ? '<button class="pri" data-bn="rematch">재경기</button>' : ''}<button data-bn="home">로비로</button></div></div>`;
   }
   const mine = [0, 1].filter(canAct);
   for (const p of mine) {
@@ -2203,7 +2870,7 @@ function bindBanner() {
     else if (k === 'ready') act({ type: 'ready', p: viewerP() });
     else if (k === 'bonus') act({ type: 'bonusDraw', p: viewerP() });
     else if (k === 'rematch') rematch();
-    else if (k === 'home') { Net.close(); App.st = null; show('home'); }
+    else if (k === 'home') { aiStop(); Net.close(); App.st = null; show('home'); }
     else if (k === 'end') act({ type: 'endTurn' });
     else if (k === 'pickcancel') { App.pick = null; renderGame(); }
     else if (k === 'prizeRand') act({ type: 'takePrize', p: +v, idx: Math.floor(Math.random() * st.players[+v].prizes.length) });
@@ -2426,28 +3093,30 @@ function prizeClick(p, i) {
 function undo() {
   if (App.mode === 'guest') { Net.send({ t: 'undo' }); return; }
   if (!App.hist.length) { toast('되돌릴 기록이 없어요'); return; }
-  App.st = App.hist.pop(); App.lastLog = App.st.log.length ? App.st.log[App.st.log.length - 1].n : 0;
+  if (isAI()) { aiStop(); while (App.hist.length > 1 && App.histBy[App.histBy.length - 1] === 1) { App.hist.pop(); App.histBy.pop(); } }
+  App.histBy.pop(); App.st = App.hist.pop(); App.lastLog = App.st.log.length ? App.st.log[App.st.log.length - 1].n : 0;
   App.pick = null; App.effect = null;
-  toast('한 단계 되돌렸어요'); Net.broadcast(); renderGame();
+  toast('한 단계 되돌렸어요'); Net.broadcast(); renderGame(); if (isAI()) aiTick();
 }
 function rematch() {
   const st = ST(), names = st.players.map(p => p.name), dn = st.players.map(p => p.deckName);
   const decks = [0, 1].map(p => Object.keys(st.cards).filter(i => ownerOf(i) === p).map(i => st.cards[i]));
   App.st = newGame({ names, deckNames: dn, decks }); App.hist = []; App.lastLog = 0; App.effect = null; App.pick = null;
   if (isSolo()) App.view = 0;
-  closeModal(); Net.broadcast(); renderGame();
+  App.histBy = []; AI.cache = {};
+  closeModal(); Net.broadcast(); renderGame(); if (isAI()) aiTick();
 }
 
 /* ---- 액션 실행 ---- */
 function act(a) {
   closeMenu();
   if (App.mode === 'guest') { Net.send({ t: 'act', a }); return; }
-  run(a, App.mode === 'host' ? 0 : null, err => handleErr(err, a));
+  run(a, App.mode === 'host' || isAI() ? 0 : null, err => handleErr(err, a));
 }
 function run(a, actor, onErr) {
   const r = apply(App.st, actor, a);
   if (r.err) { onErr(r); return false; }
-  App.hist.push(App.st); if (App.hist.length > 80) App.hist.shift();
+  App.hist.push(App.st); App.histBy.push(actor); if (App.hist.length > 120) { App.hist.shift(); App.histBy.shift(); }
   App.st = r.st; App.pick = null;
   afterState(); Net.broadcast();
   return true;
@@ -2472,12 +3141,13 @@ function afterState() {
   for (const l of fresh) {
     if (l.k === 'coin' && l.r) toast(`<div class="coin3d ${l.r[l.r.length - 1]}" style="width:48px;height:48px;font-size:18px">${l.r.length > 1 ? (l.r.split('').filter(x => x === 'H').length + '/' + l.r.length) : (l.r === 'H' ? '앞' : '뒤')}</div><span>${esc(l.m)}</span>`, '', 4200);
     else if (l.k === 'reveal' && l.cid) toast(`${face(l.cid)}<span>${esc(l.m)}</span>`, '', 5000);
-    else if ((l.k === 'play' || l.k === 'atk') && !canAct(l.p) && l.cid) toast(`${face(l.cid)}<span>${esc(l.m)}</span>`, '', 5000);
+    else if ((l.k === 'play' || l.k === 'atk') && !canAct(l.p) && l.cid) toast(`${face(l.cid)}<span>${esc(l.m)}</span>`, '', isAI() ? 2600 : 5000);
     else if (l.k === 'sys' && /기절|승리/.test(l.m)) toast(esc(l.m), '', 3500);
     if (l.k === 'note' && canAct(l.p)) App.effect = { title: l.m.replace(/^📝 직접 처리할 효과가 있어요: /, ''), text: l.ko || '', p: l.p };
     if (l.k === 'turn') App.effect = null;
   }
   renderGame();
+  if (isAI()) aiTick();
 }
 
 /* ---- 입력: 클릭 & 드래그 ---- */
@@ -2653,6 +3323,68 @@ function promptSlotClick(sid) {
   if (pr.max === 1 && pr.min === 1) { answer([sid]); return true; }
   const s = App.psel.sel; const k = s.indexOf(sid); if (k >= 0) s.splice(k, 1); else if (s.length < pr.max) s.push(sid);
   renderGame(); return true;
+}
+/* ===== AI 대전 연결 ===== */
+const AI_DESC = {
+  1: '규칙만 지키며 대체로 무작위로 둬요. 카드 효과와 조작을 익히기 좋아요.',
+  2: '기본기를 지켜요: 전개 → 드로우·서치 → 진화 → 에너지 → 공격. 기절시킬 수 있으면 노려요.',
+  3: '수를 하나씩 시뮬레이션하고 남은 차례를 끝까지 읽어 본 뒤 가장 좋은 국면을 골라요.',
+  4: '숨은 정보를 여러 번 가정해 평균을 내고, 다음 차례 반격까지 계산해요. 효과 선택도 읽어서 골라요.'
+};
+const AI_SPEED_KO = { slow: '느리게', normal: '보통', fast: '빠르게' };
+const AI_P = 1;
+function startAI(d1, d2, lv) {
+  const go = () => {
+    aiStop();
+    App.mode = 'ai'; App.me = 0; App.view = 0; App.hist = []; App.histBy = []; App.lastLog = 0; App.effect = null; App.decksUsed = [d1, d2];
+    App.aiLv = lv; AI.cache = {};
+    App.st = newGame({ names: [App.settings.name || '나', `AI (${AI_LEVELS[lv]})`], deckNames: [d1.name, d2.name], decks: [expand(d1), expand(d2)] });
+    show('game'); aiTick();
+  };
+  const v = validateDeck(d1.cards);
+  if (!v.ok) { modal({ title: '덱을 확인해 주세요', html: `<p><b>${esc(d1.name)}</b></p><div class="errs">${v.errs.map(esc).join('<br>')}</div><p class="mute">규칙에 맞지 않지만 연습용으로 그대로 시작할 수 있어요.</p>`, buttons: [{ label: '취소' }, { label: '그래도 시작', cls: 'pri', fn: go }] }); return; }
+  go();
+}
+function aiStop() { clearTimeout(App.aiT); App.aiT = null; if (App.aiBusy) { App.aiBusy = false; } }
+// AI가 지금 무언가 해야 하는 상태인가 (가볍게 판단)
+function aiNeeds(st) {
+  if (!st || st.phase === 'over') return false;
+  if (st.prompt) return st.prompt.p === AI_P;
+  if (st.phase === 'toss') return st.tossWinner === AI_P;
+  if (st.phase === 'setup') return !st.players[AI_P].ready;
+  const P = st.players[AI_P], O = st.players[1 - AI_P];
+  if (P.pend > 0 || (!P.active && P.bench.length)) return true;
+  if (st.cur !== AI_P) return false;
+  return !(O.pend > 0 || (!O.active && O.bench.length));
+}
+function aiDelay(st) {
+  const sp = App.settings.aiSpeed || 'normal';
+  const base = { slow: 1300, normal: 700, fast: 220 }[sp];
+  if (st.prompt) return base * 0.6;
+  if (st.phase !== 'play') return base * 0.5;
+  return base;
+}
+function aiTick() {
+  if (!isAI() || App.screen !== 'game') return;
+  const st = ST();
+  if (App.aiT) return; // 이미 예약됨
+  if (!aiNeeds(st)) { if (App.aiBusy) { App.aiBusy = false; renderBar(); } return; }
+  if (!App.aiBusy) { App.aiBusy = true; renderBar(); }
+  App.aiT = setTimeout(() => {
+    App.aiT = null;
+    if (!isAI() || App.screen !== 'game') { App.aiBusy = false; return; }
+    const st = ST();
+    if (!aiNeeds(st)) { App.aiBusy = false; renderBar(); return; }
+    let a = null;
+    try { a = aiAction(st, AI_P, App.aiLv); } catch (e) { console.error(e); }
+    if (!a) { App.aiBusy = false; renderBar(); return; }
+    const ok = run(a, AI_P, err => {
+      console.warn('AI 행동 실패', a, err && err.err);
+      const fb = st.prompt ? { type: 'cancelFx' } : st.phase === 'play' && st.cur === AI_P ? { type: 'endTurn', force: true } : null;
+      if (fb) run(fb, AI_P, () => { App.aiBusy = false; renderBar(); });
+    });
+    if (ok && !aiNeeds(ST())) { App.aiBusy = false; renderBar(); }
+  }, aiDelay(st));
 }
 /* ===== 온라인 1:1 (PeerJS · 서버 비용 없는 P2P) ===== */
 const Net = {
