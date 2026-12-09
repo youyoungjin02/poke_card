@@ -401,27 +401,71 @@ function stadiumPass(st) { if (!st.stadium) return []; return passivesOf(fxOfCar
 const stadHas = (st, re) => pkey(stadiumPass(st), re);
 function toolPass(st, s) { if (stadHas(st, /^notools$/).length) return []; return s.tl.flatMap(t => passivesOf(fxOfCard(card(st, t))).map(x => Object.assign({ iid: t }, x))); }
 function energyPass(st, s) { return s.en.flatMap(e => { const c = card(st, e); return isBasicEnergy(c) ? [] : passivesOf(fxOfCard(c)).map(x => Object.assign({ iid: e }, x)); }); }
+function rawAbKeys(st, s) { const c = topCard(st, s); if (!c || !c.ab) return []; return c.ab.flatMap(a => passivesOf(fxOfAb(a)).map(x => x.key)); }
 function abilityActive(st, s) {
   const c = topCard(st, s); if (!c || !c.ab) return false;
-  for (const x of stadHas(st, /^noab:/)) if (matchCard(st, c, x.key.slice(5), {}, s)) return false;
+  for (const x of stadHas(st, /^noab:/)) if (matchCard(st, c, x.key.slice(5), {}, null)) return false;
+  const q = sideOf(st, s.sid);
+  for (let r = 0; r < 2; r++) {
+    const R = st.players[r];
+    if (R.active && R.active !== s) {
+      const ks = rawAbKeys(st, R.active);
+      if (ks.includes('noabRule') && (isEx(c) || has(c, 'MEGA')) && !has(c, 'Future')) return false;
+      if (ks.includes('noabOA') && r !== q && st.players[q].active === s && !(c.ab || []).some(a => a[0] === 'Midnight Fluttering')) return false;
+    }
+    for (const b of R.bench) if (b !== s && rawAbKeys(st, b).includes('noabBenchSt2') && has(c, 'Stage 2') && q >= 0 && st.players[q].bench.includes(s)) return false;
+  }
+  if ((c.ab || []).some(a => /koSelf/.test(fxOfAb(a)))) for (const t of allSlots(st, 0).concat(allSlots(st, 1))) if (t !== s && rawAbKeys(st, t).includes('noabKO')) return false;
   return true;
 }
+function slotTypes(st, s) {
+  const c = topCard(st, s); if (!c) return ''; let t = c.t || '';
+  for (const x of abPass(st, s)) { const m = x.key.match(/^ptype:([A-Z]+)$/); if (m && (!x.prog || evalCond(st, { p: sideOf(st, s.sid), src: s.sid, vars: {} }, x.prog))) t = m[1]; }
+  return t;
+}
+function slotHolding(st, iid) { for (let q = 0; q < 2; q++) for (const s of allSlots(st, q)) if (s.en.includes(iid) || s.tl.includes(iid)) return s; return null; }
 function abPass(st, s) { if (!abilityActive(st, s)) return []; const c = topCard(st, s); return (c.ab || []).flatMap(a => passivesOf(fxOfAb(a))); }
 function teamAbPass(st, p, re) { const out = []; for (const s of allSlots(st, p)) for (const x of abPass(st, s)) if (re.test(x.key)) out.push(Object.assign({ src: s }, x)); return out; }
 
-function energyProvides(st, iid, holder) {
+function energyProvides(st, iid, holder, slot) {
   const c = card(st, iid);
   if (isBasicEnergy(c)) { if (c.t === 'G' && holder !== undefined && teamAbPass(st, holder, /^doubleG$/).length) return 'GG'; return c.t || 'C'; }
+  if (/^(Neo Upper|Prism|Ignition|Luminous) Energy$/.test(c.n)) {
+    const sl = slot || slotHolding(st, iid); const top = sl && topCard(st, sl);
+    if (top) {
+      if (c.n === 'Neo Upper Energy') return has(top, 'Stage 2') ? '**' : 'C';
+      if (c.n === 'Prism Energy') return isBasicPk(top) ? '*' : 'C';
+      if (c.n === 'Ignition Energy') return (top.s === 'P' && !has(top, 'Basic')) ? 'CCC' : 'C';
+      if (c.n === 'Luminous Energy') return sl.en.some(e => e !== iid && !isBasicEnergy(card(st, e))) ? 'C' : '*';
+    }
+  }
   const pv = passivesOf(fxOfCard(c)).find(x => x.key.startsWith('prov:'));
   if (pv) return pv.key.slice(5);
   return 'C';
 }
 function provOfCard(c) { if (isBasicEnergy(c)) return c.t || 'C'; const pv = passivesOf(fxOfCard(c)).find(x => x.key.startsWith('prov:')); return pv ? pv.key.slice(5) : 'C'; }
-function canPay(st, slot, cost, discount = 0) {
-  const holder = sideOf(st, slot.sid);
-  const pool = []; for (const e of slot.en) for (const t of energyProvides(st, e, holder)) pool.push(t);
+function canPay(st, slot, cost, atk) {
+  const holder = sideOf(st, slot.sid); const top = topCard(st, slot); const an = atk && atk[0] ? atk[0].replace(/ /g, '_') : '';
+  const cx = { p: holder, src: slot.sid, vars: {} };
+  const ap = abPass(st, slot);
+  if (atk) for (const x of ap) {
+    let m = x.key.match(/^pignoreAll:(.+)$/); if (m && m[1] === an && (!x.prog || evalCond(st, cx, x.prog))) return true;
+    m = x.key.match(/^palt:([^:]+):([A-Z]+)$/); if (m && m[1] === an && evalCond(st, cx, x.prog) && canPay(st, slot, m[2])) return true;
+  }
+  if (atk) { const pr = parseProg(fxOfAtk(atk)); for (const s of pr.steps) if (s.op === 'altcost' && s.conds.every(c => evalCond(st, cx, c)) && canPay(st, slot, s.args[0] || '')) return true; }
+  const pool = []; for (const e of slot.en) for (const t of energyProvides(st, e, holder, slot)) pool.push(t);
   const need = cost.split('').filter(x => x && x !== 'C'); let nC = cost.split('').filter(x => x === 'C').length;
-  for (const tp of toolPass(st, slot)) if (/^cost-1/.test(tp.key)) discount++;
+  let discount = 0;
+  if (atk) {
+    for (const tp of toolPass(st, slot)) { const m = tp.key.match(/^cost-1(?::(.+))?$/); if (!m) continue; const f = m[1]; if (!f || (f === 'behind' ? st.players[holder].prizes.length > st.players[1 - holder].prizes.length : matchCard(st, top, f, {}, slot))) discount++; }
+    for (const x of stadHas(st, /^scost\+1:/)) if (matchCard(st, top, x.key.slice(8), {}, slot)) nC++;
+    if (slot.fx.cu >= st.turn) nC++;
+    for (const x of ap) {
+      let m = x.key.match(/^pcostC-(?::(.+))?$/); if (m && (!m[1] || m[1] === an)) nC -= countWord(st, cx, x.prog);
+      if (x.key === 'pignoreC' && evalCond(st, cx, x.prog)) nC = -99;
+    }
+    nC = Math.max(0, nC);
+  }
   let miss = 0;
   for (const t of need) { let k = pool.indexOf(t); if (k < 0) k = pool.indexOf('*'); if (k < 0) { miss++; continue; } pool.splice(k, 1); }
   if (pool.length < nC) miss += nC - pool.length;
@@ -444,7 +488,18 @@ function maxHp(st, s) {
 function retreatCost(st, s) {
   const c = topCard(st, s); if (!c) return 0; if (isFossil(c)) return 99;
   let rc = c.rc || 0; const p = sideOf(st, s.sid);
-  for (const x of toolPass(st, s).concat(energyPass(st, s), abPass(st, s))) { const m = x.key.match(/^ret-(\d+)(?::(.+))?$/); if (m) { if (m[2] === 'noenergy') { if (!s.en.length) rc = 0; } else if (!m[2] || matchCard(st, c, m[2], {}, s)) rc -= +m[1]; } }
+  let zero = false;
+  for (const x of toolPass(st, s).concat(energyPass(st, s), abPass(st, s))) {
+    const m = x.key.match(/^ret-(\d+)(?::(.+))?$/); if (m) { if (m[2] === 'noenergy') { if (!s.en.length) rc = 0; } else if (!m[2] || matchCard(st, c, m[2], {}, s)) rc -= +m[1]; }
+    if (x.key === 'ret0hp30' && maxHp(st, s) - s.dmg <= 30) zero = true;
+    if (x.key === 'pret0' && evalCond(st, { p, src: s.sid, vars: {} }, x.prog)) zero = true;
+  }
+  if (st.players[p].active === s) {
+    for (let r = 0; r < 2; r++) { const R = st.players[r].active; if (R) for (const x of toolPass(st, R)) if (x.key === 'gravity') rc += 1; }
+    for (const x of teamAbPass(st, 1 - p, /^oretF\+/)) { const m = x.key.match(/^oretF\+(\d+):(.+)$/); if (m && matchCard(st, c, m[2], {}, s)) rc += +m[1]; }
+  }
+  if (s.fx.cu >= st.turn) rc += 1;
+  if (zero) return 0;
   for (const x of teamAbPass(st, p, /^mret-/)) { const m = x.key.match(/^mret-(\d+)(?::(.+))?$/); if (!m[2] || (m[2] === 'eM' ? countEnergy(st, s, 'M') > 0 : matchCard(st, c, m[2], {}, s))) rc -= +m[1]; }
   if (st.players[p].active === s) {
     for (const x of teamAbPass(st, p, /^aret-/)) if (x.src !== s && !isActive(st, x.src)) rc -= +x.key.slice(5);
@@ -468,12 +523,12 @@ function countEnergy(st, s, f) {
   const holder = sideOf(st, s.sid); let n = 0;
   for (const e of s.en) {
     const c = card(st, e);
-    if (!f) { n++; continue; }
+    if (!f) { n += Math.max(1, energyProvides(st, e, holder, s).length); continue; }
     if (f === 'S') { if (!isBasicEnergy(c)) n++; continue; }
     if (f === 'B') { if (isBasicEnergy(c)) n++; continue; }
     if (f.startsWith('name:')) { if (c.n === f.slice(5).replace(/_/g, ' ')) n++; continue; }
-    const pv = energyProvides(st, e, holder);
-    for (const t of pv) if (f.includes(t) || t === '*') { n += (t === '*' ? 1 : 1); if (t === '*') break; }
+    const pv = energyProvides(st, e, holder, s);
+    for (const t of pv) if (f.includes(t) || t === '*') n++;
   }
   return n;
 }
@@ -508,7 +563,8 @@ function matchAtom(st, c, a, ctx, s) {
     case 'item': return isItem(c);
     case 'tool': return isTool(c);
     case 'stad': return isStadium(c);
-    case 'type': return isEnergy(c) ? (isBasicEnergy(c) ? c.t === v : provOfCard(c).includes(v)) : !!(c.t && c.t.includes(v));
+    case 'type': return isEnergy(c) ? (isBasicEnergy(c) ? c.t === v : provOfCard(c).includes(v)) : (s ? slotTypes(st, s).includes(v) : !!(c.t && c.t.includes(v)));
+    case 'acespec': return has(c, 'ACE SPEC');
     case 'name': return c.n === v.replace(/_/g, ' ');
     case 'namehas': return c.n.includes(v.replace(/_/g, ' '));
     case 'from': return c.f === v.replace(/_/g, ' ');
@@ -527,6 +583,8 @@ function matchAtom(st, c, a, ctx, s) {
     if (k === 'full') return s.dmg === 0;
     if (k === 'notA') return s.sid !== ctx.src;
     if (k === 'healed') return (ctx.healed || []).includes(s.sid);
+    if (k === 'hasSE') return s.en.some(e => !isBasicEnergy(card(st, e)));
+    if (k === 'stype') return slotTypes(st, s).includes(v);
     if (k === 'sE') return s.en.some(e => !isBasicEnergy(card(st, e)));
     if (/^e[A-Z]$/.test(k)) return countEnergy(st, s, k[1]) > 0;
     if (k === 'eName') return countEnergy(st, s, 'name:' + v) > 0;
@@ -615,7 +673,10 @@ function evalCond(st, ctx, c) {
   if (c.startsWith('MA:')) return !!P.active && matchSlot(st, P.active, c.slice(3), ctx);
   if (c.startsWith('allmine:')) return allSlots(st, p).every(s => matchSlot(st, s, c.slice(8), ctx));
   if (c.startsWith('benchname:')) return P.bench.some(s => topCard(st, s).n === c.slice(10).replace(/_/g, ' '));
-  if (c.startsWith('stadname:')) return !!st.stadium && card(st, st.stadium.iid).n.includes(c.slice(9));
+  if (c.startsWith('stadname:')) return !!st.stadium && card(st, st.stadium.iid).n.includes(c.slice(9).replace(/_/g, ' '));
+  if (c.startsWith('Atoolname:')) return !!A && A.tl.some(i => card(st, i).n === c.slice(10).replace(/_/g, ' '));
+  if (c.startsWith('supused:')) return !!st.flags.supCid && matchCard(st, DB[st.flags.supCid], c.slice(8), ctx);
+  if (c.startsWith('usedLastAny:')) return !!(P.lastAtk && P.lastAtk.turn === st.turn - 2 && P.lastAtk.name === c.slice(12).replace(/_/g, ' '));
   if (c.startsWith('usedLast:')) return !!(A && A.lastAtk && A.lastAtk.turn === st.turn - 2 && A.lastAtk.name === c.slice(9).replace(/_/g, ' '));
   switch (c) {
     case 'h': return (V.h || 0) > 0;
@@ -635,6 +696,13 @@ function evalCond(st, ctx, c) {
     case 'Aactive': return !!A && P.active === A;
     case 'Aevolved': return !!A && A.evo === st.turn;
     case 'Amoved': return !!A && A.moved === st.turn;
+    case 'MAmoved': return !!P.active && P.active.moved === st.turn;
+    case 'Abenched': return !!A && A.toBench === st.turn;
+    case 'Ahealed': return !!A && A.healedTurn === st.turn;
+    case 'Acond': return !!A && Object.keys(A.cond).some(x => COND_KO[x]);
+    case 'Adm': return !!A && A.dmg > 0;
+    case 'Dko': return !!D && D.dmg >= maxHp(st, D);
+    case 'ancientLast': return !!(P.lastAtk && P.lastAtk.turn === st.turn - 2 && P.lastAtk.ancient && P.lastAtk.sid !== ctx.src);
     case 'Apsn': return !!A && !!A.cond.psn;
     case 'Apsnbrn': return !!A && !!(A.cond.psn || A.cond.brn);
     case 'attMA': return !!(ctx.svars && ctx.svars.attMA);
@@ -657,7 +725,7 @@ function evalCond(st, ctx, c) {
 }
 
 /* ===== 프로그램 파싱 ===== */
-const OPS = new Set('draw odraw shuf oshuf hand ohand get oget odiscto discto boost req firstok coin heal cond cure gust switch oswitch swapA swapT discE eToHand eToDeck moveE moveC discT discStad cnt dmg dmgx dmgPerCnt spread spreadDmg coinEach hpTo self koD koT koSelf koBoth base plus minus nowr nores stop ignoreDfx shield immune weaken vuln noretD noatkD lockA lockAtk lockAtkUntilLeave lockAll nextboost boostA itemlock counter counterEq teamshield noweakA prizebonus endturn candy devolve odevolve odevolveAll scoop scoopA pkToHand slotToDeck oslotToDeck slotToDiscard oslotToDiscard fossil ohandcount reprize revohand ohandRandDeck ohandRandDiscard ohandRandTo mill omill revealTopCount millcopy copyatk evoFromDeck benchSelf takePrize winGame peekPrize drawBottom doubleCnt askn healDealt choose note nop pick M'.split(' '));
+const OPS = new Set('draw odraw shuf oshuf hand ohand get oget odiscto discto boost req firstok coin heal cond cure gust switch oswitch swapA swapT discE eToHand eToDeck moveE moveC discT discStad cnt dmg dmgx dmgPerCnt spread spreadDmg coinEach hpTo self koD koT koSelf koBoth base plus minus nowr nores stop ignoreDfx shield immune weaken vuln noretD noatkD lockA lockAtk lockAtkUntilLeave lockAll nextboost boostA itemlock counter counterEq teamshield noweakA prizebonus endturn candy devolve odevolve odevolveAll scoop scoopA pkToHand slotToDeck oslotToDeck slotToDiscard oslotToDiscard fossil ohandcount reprize revohand ohandRandDeck ohandRandDiscard ohandRandTo mill omill revealTopCount millcopy copyatk evoFromDeck benchSelf takePrize winGame peekPrize drawBottom doubleCnt askn healDealt choose note nop pick selfto eotHand eotKoD eotCntD eotDiscD suplock stadlock evolock noED eCntD eEndD atkCoinD lowElock futImm noretA wchD thrA koLowest lockDAtk peekOTop pbD costUpD psnNoRet trCoinLock altcost M'.split(' '));
 const PCACHE = {};
 function splitTop(fx) {
   const parts = fx.split(';'), out = [];
@@ -710,7 +778,7 @@ function parseProg(fx) {
   return (PCACHE[fx] = r);
 }
 const isManualFx = fx => parseProg(fx).manual;
-const IMPL_PASSIVE = /^(hp|php|mhp|shp|hpPerOprz|hpPerE|ret|mret|aret|oret|sret|atk|patk|patkPer|matk|satk|def|pdef|mdef|sdef|hitback|hitdraw|hitpsn|hitbrn|sturdy|coinsurvive|prize|sprize|prov|onattach|bench8|noab|notools|nocond|risky|jungle|psnplus|weakP|doubleG|benchguard|benchimm|fastevo|fastevoSelf|eeveeex|firstatk|cost|selfnocond)\b/;
+const IMPL_PASSIVE = /^(hp|php|mhp|shp|hpPerOprz|hpPerE|ret|mret|aret|oret|sret|atk|patk|patkPer|matk|satk|def|pdef|mdef|sdef|hitback|hitdraw|hitpsn|hitbrn|sturdy|coinsurvive|prize|sprize|prov|onattach|bench8|noab|notools|nocond|risky|jungle|psnplus|weakP|doubleG|benchguard|benchimm|fastevo|fastevoSelf|eeveeex|firstatk|cost|selfnocond|noabRule|noabOA|noabBenchSt2|noabKO|ptype|pcostC|pignoreC|pignoreAll|palt|pnoatk|pret0|ret0hp30|gravity|oretF|matkD|oatk|mdefU|pimmGE|pcoinimm|pimmSE|mimmLowE|hitslp|hitdrawW|bomb|hitfan|hitbackE|hitdiscE|mhitback|noprizeEx|prize-1if|mprize-1D|prize\+1|kocnt6|kocoinko|komoveE|koflip|kohand|brnplus|slpheal|chkFroslass|chkBasic2|powerglass|tmEot|obenchBrn|obenchCnf|obenchCnt2|goodra|oitemlock|otoollock|ostadlock|anyAcelock|oablock|oevoCnt4|oattachCnt2|attachheal90|rotom2|nomovec|onoheal|wx3|pnofx|pnofx2|pnofxAb|mnofx|pignoreDfx|cage|keepcnf|scost|healx2)\b/;
 function passiveAuto(fx) { const l = passivesOf(fx); return l.length > 0 && l.every(x => IMPL_PASSIVE.test(x.key)); }
 
 /* ===== 효과 실행 ===== */
@@ -750,8 +818,11 @@ function runFx(st) {
 }
 function finishFx(st, ctx) {
   if (ctx.kind === 'atk') {
-    const A = slotOf(st, ctx.src); if (A) A.lastAtk = { turn: st.turn, name: ctx.atkEn };
-    checkKO(st);
+    const A = slotOf(st, ctx.src); if (A) { A.lastAtk = { turn: st.turn, name: ctx.atkEn }; st.players[ctx.p].lastAtk = { turn: st.turn, name: ctx.atkEn, sid: A.sid, ancient: has(topCard(st, A), 'Ancient') }; }
+    for (const e of ctx.retE || []) { const P = st.players[ownerOf(e)]; if (!P.discard.includes(e)) continue; const n = card(st, e).n;
+      if (n === 'Boomerang Energy' && A) { detach(st, e); A.en.push(e); log(st, ctx.p, `부메랑 에너지가 ${cname(topCard(st, A))}에게 다시 붙음`); }
+      if (n === 'Nitro Fire Energy' && A && slotTypes(st, A).includes('R')) { moveToZone(st, e, 'hand'); log(st, ctx.p, '니트로 불꽃 에너지 → 패'); } }
+    checkKO(st); st.koByAtk = null;
   } else checkKO(st);
   if (ctx.note || ctx.manual) log(st, ctx.p, `📝 직접 처리할 효과가 있어요: ${ctx.title}`, 'note', { cid: ctx.cid, ko: ctx.text });
   if (ctx.endTurn && st.phase === 'play') endTurnNow(st);
@@ -839,19 +910,21 @@ function execStep(st, ctx, s) {
       if (a[0] === 'until') { while (flip()) r += 'H'; r += 'T'; }
       else { n = num(a[0]); for (let i = 0; i < n; i++) r += flip() ? 'H' : 'T'; }
       const h = (r.match(/H/g) || []).length;
+      markFx(st, ctx, 'flipped');
       ctx.vars.h = h; ctx.vars.n = r.length; ctx.vars.t = r.length - h;
       log(st, p, `🪙 동전 ${r.length}번 → ${r.split('').map(x => x === 'H' ? '앞' : '뒤').join(' ') || '없음'} (앞면 ${h})`, 'coin', { r: r || 'T' }); return;
     }
     case 'askn': { const v = needIn(st, ctx, 'n', { kind: 'number', label: '몇 개로 할까요?', min: num(a[0]), max: num(a[1]) }); const as = opt('as'); ctx.vars[as ? as.slice(3) : 'x'] = v; return; }
     case 'heal': {
       const ts = targetsOf(st, ctx, a[1], '회복할 포켓몬을 고르세요', { k: 'heal' });
-      for (const t of ts) { const before = t.dmg; t.dmg = a[0] === 'all' ? 0 : Math.max(0, t.dmg - num(a[0])); if (before > t.dmg) { ctx.healed.push(t.sid); t.healedTurn = st.turn; log(st, sideOf(st, t.sid), `💚 ${nm(t)}: HP ${before - t.dmg} 회복`); } }
+      const mul = stadHas(st, /^healx2$/).length ? 2 : 1;
+      for (const t of ts) { if (!canHeal(st, t)) { log(st, sideOf(st, t.sid), `${nm(t)}: 회복할 수 없음`); continue; } const before = t.dmg; t.dmg = a[0] === 'all' ? 0 : Math.max(0, t.dmg - num(a[0]) * mul); if (before > t.dmg) { ctx.healed.push(t.sid); t.healedTurn = st.turn; log(st, sideOf(st, t.sid), `💚 ${nm(t)}: HP ${before - t.dmg} 회복`); } }
       return;
     }
-    case 'healDealt': if (A) { const b = A.dmg; A.dmg = Math.max(0, A.dmg - ctx.dealt); log(st, p, `💚 ${nm(A)}: HP ${b - A.dmg} 회복`); } return;
+    case 'healDealt': if (A && canHeal(st, A)) { const b = A.dmg; A.dmg = Math.max(0, A.dmg - ctx.dealt); log(st, p, `💚 ${nm(A)}: HP ${b - A.dmg} 회복`); } return;
     case 'cond': {
       const k = a[0]; const ts = targetsOf(st, ctx, a[1], '대상을 고르세요');
-      for (const t of ts) applyCond(st, t, k);
+      for (const t of ts) applyCond(st, t, k, ctx);
       return;
     }
     case 'cure': for (const t of targetsOf(st, ctx, a[0])) { t.cond = {}; log(st, sideOf(st, t.sid), `${nm(t)}: 특수상태 회복`); } return;
@@ -880,6 +953,7 @@ function execStep(st, ctx, s) {
     case 'discE': case 'eToHand': case 'eToDeck': return opEnergyOut(st, ctx, s);
     case 'moveE': return opMoveE(st, ctx, s);
     case 'moveC': {
+      if ([0, 1].some(r => allSlots(st, r).some(b => rawAbKeys(st, b).includes('nomovec') && abilityActive(st, b)))) { log(st, p, '데미지 카운터를 옮길 수 없음 (특성)'); return; }
       const n = num(a[0]); const from = targetsOf(st, ctx, a[1], '데미지 카운터를 옮길 포켓몬을 고르세요', { k: 'mcf', filter: x => x.dmg > 0 })[0]; if (!from) return;
       const to = targetsOf(st, ctx, a[2], '데미지 카운터를 받을 포켓몬을 고르세요', { k: 'mct', filter: x => x !== from })[0]; if (!to) return;
       const maxc = Math.min(n, from.dmg / 10);
@@ -917,12 +991,44 @@ function execStep(st, ctx, s) {
     case 'nores': ctx.nores = true; return;
     case 'ignoreDfx': ctx.ignoreDfx = true; return;
     case 'stop': ctx.stopped = true; ctx.dmg = 0; log(st, p, '기술이 실패했다'); return;
-    case 'shield': { const t = targetsOf(st, ctx, a[1])[0]; if (t) t.fx.sh = { n: num(a[0]), until: st.turn + 1 }; return; }
-    case 'immune': { const t = targetsOf(st, ctx, a[0])[0]; if (t) { t.fx.imm = { until: st.turn + 1, f: a[1] || '' }; log(st, sideOf(st, t.sid), `${nm(t)}: 상대의 다음 차례에 데미지를 받지 않음${a[1] ? '(조건부)' : ''}`); } return; }
+    case 'shield': { const t = targetsOf(st, ctx, a[1])[0]; if (t) t.fx.sh = { n: num(a[0]), until: st.turn + 1, f: a[2] || '' }; return; }
+    case 'immune': { const t = targetsOf(st, ctx, a[0])[0]; if (t) { if (a[0] === 'A' && ctx.kind === 'atk') t.fx.immSrc = true; t.fx.imm = { until: st.turn + 1, f: a[1] || '' }; log(st, sideOf(st, t.sid), `${nm(t)}: 상대의 다음 차례에 데미지를 받지 않음${a[1] ? '(조건부)' : ''}`); } return; }
     case 'weaken': { const t = O.active; if (t) t.fx.wk = { n: num(a[0]), until: st.turn + 1 }; return; }
     case 'vuln': { const t = O.active; if (t) t.fx.vu = { n: num(a[0]), until: st.turn + 2 }; return; }
-    case 'noretD': if (O.active) O.active.fx.nr = st.turn + 1; return;
-    case 'noatkD': if (O.active) O.active.fx.na = st.turn + 1; return;
+    case 'noretD': if (O.active && !fxImmune(st, ctx, O.active)) O.active.fx.nr = st.turn + 1; return;
+    case 'noatkD': if (O.active && !fxImmune(st, ctx, O.active)) O.active.fx.na = st.turn + 1; return;
+    case 'selfto': { if (ctx.self && P.discard.includes(ctx.self)) { moveToZone(st, ctx.self, a[0] === 'hand' ? 'hand' : 'deck'); if (a[0] !== 'hand') shuffle(P.deck); log(st, p, `${cname(card(st, ctx.self))} → ${a[0] === 'hand' ? '패' : '덱(섞음)'}`); } return; }
+    case 'eotHand': (st.eot = st.eot || []).push({ turn: st.turn, p, k: 'hand', n: num(a[0]) }); log(st, p, `이 차례가 끝날 때 패가 ${a[0]}장 이상이면 모두 트래시`); return;
+    case 'eotKoD': case 'eotCntD': case 'eotDiscD': if (O.active && !fxImmune(st, ctx, O.active)) { (st.eot = st.eot || []).push({ turn: st.turn + 1, p, k: s.op, sid: O.active.sid, n: num(a[0] || '0') }); log(st, o, `${nm(O.active)}: 상대의 다음 차례가 끝날 때 효과 발동 예정`); } return;
+    case 'suplock': O.supLock = st.turn + 1; log(st, o, `${O.name}: 다음 차례에 서포트 사용 불가`); return;
+    case 'stadlock': O.stadLock = st.turn + 1; log(st, o, `${O.name}: 다음 차례에 스타디움 사용 불가`); return;
+    case 'evolock': O.evoLock = st.turn + 1; log(st, o, `${O.name}: 다음 차례에 패에서 진화 불가`); return;
+    case 'psnNoRet': O.psnNoRet = st.turn + 1; log(st, o, `${O.name}: 다음 차례에 독 상태 포켓몬은 후퇴 불가`); return;
+    case 'trCoinLock': O.trCoin = st.turn + 1; log(st, o, `${O.name}: 다음 차례에 트레이너스를 쓸 때 동전 (뒷면이면 효과 없이 트래시)`); return;
+    case 'lowElock': O.lowE = st.turn + 1; log(st, o, `${O.name}: 다음 차례에 에너지 2개 이하 포켓몬은 기술 사용 불가`); return;
+    case 'noED': if (O.active && !fxImmune(st, ctx, O.active)) { O.active.fx.noE = st.turn + 1; log(st, o, `${nm(O.active)}: 다음 차례에 패에서 에너지를 붙일 수 없음`); } return;
+    case 'eCntD': if (O.active && !fxImmune(st, ctx, O.active)) O.active.fx.eCnt = { n: num(a[0]), until: st.turn + 1 }; return;
+    case 'eEndD': if (O.active && !fxImmune(st, ctx, O.active)) O.active.fx.eEnd = st.turn + 1; return;
+    case 'atkCoinD': if (O.active && !fxImmune(st, ctx, O.active)) O.active.fx.ac = { n: num(a[0]), until: st.turn + 1 }; return;
+    case 'costUpD': if (O.active && !fxImmune(st, ctx, O.active)) { O.active.fx.cu = st.turn + 1; log(st, o, `${nm(O.active)}: 다음 차례에 기술 비용·후퇴 비용 무색 +1`); } return;
+    case 'futImm': if (A) P.futImm = { until: st.turn + 1, sid: A.sid }; return;
+    case 'noretA': if (A) A.fx.nr = st.turn + 2; return;
+    case 'wchD': if (O.active && !fxImmune(st, ctx, O.active)) { O.active.fx.wch = { t: a[0], v: a[1] || '', until: st.turn + 2 }; log(st, o, `${nm(O.active)}: 약점이 ${TYPE_KO[a[0]]}(으)로 바뀜`); } return;
+    case 'thrA': if (A) A.fx.thr = { n: num(a[0]), until: st.turn + 1 }; return;
+    case 'pbD': if (O.active) O.active.fx.pb = { n: num(a[0]), turn: st.turn + 2 }; return;
+    case 'koLowest': {
+      const all = allSlots(st, p).concat(allSlots(st, o)).filter(x => x !== A); if (!all.length) return;
+      const rem = x => maxHp(st, x) - x.dmg; const mn = Math.min(...all.map(rem)); const c = all.filter(x => rem(x) === mn);
+      let t = c[0]; if (c.length > 1) { const sel = needIn(st, ctx, 'kol', { kind: 'slots', label: '기절시킬 포켓몬을 고르세요 (남은 HP가 가장 적음)', options: c.map(x => x.sid), min: 1, max: 1 }); t = slotOf(st, sel[0]) || c[0]; }
+      t.dmg = maxHp(st, t); log(st, sideOf(st, t.sid), `${nm(t)}: 기절 효과`); return;
+    }
+    case 'lockDAtk': {
+      const D = O.active; if (!D || fxImmune(st, ctx, D)) return; const at = topCard(st, D).at || []; if (!at.length) return;
+      const i = at.length === 1 ? 0 : needIn(st, ctx, 'lda', { kind: 'choose', label: '봉인할 상대의 기술을 고르세요', options: at.map(x => atkName(x)) });
+      D.fx.la = { name: at[i][0], until: st.turn + 1 }; log(st, o, `${nm(D)}: 다음 차례에 「${atkName(at[i])}」 사용 불가`); return;
+    }
+    case 'peekOTop': if (O.deck.length) { markFx(st, ctx, 'looked'); needIn(st, ctx, 'pot', { kind: 'show', label: '상대의 덱 맨 위 카드', cids: [st.cards[O.deck[0]]] }); } return;
+    case 'altcost': return;
     case 'lockA': if (A) A.fx.na = st.turn + 2; return;
     case 'lockAtk': if (A) A.fx.la = { name: ctx.atkEn, until: st.turn + 2 }; return;
     case 'lockAtkUntilLeave': if (A) A.fx.la = { name: ctx.atkEn, until: 1e9, leave: true }; return;
@@ -989,7 +1095,7 @@ function execStep(st, ctx, s) {
     }
     case 'takePrize': P.pend += num(a[0]); log(st, p, `프라이즈를 ${a[0]}장 가져갑니다`); return;
     case 'winGame': win(st, p, '특수 승리 조건'); return;
-    case 'peekPrize': if (O.prizes.length) needIn(st, ctx, 'peek', { kind: 'show', label: '상대의 프라이즈 1장', cids: [st.cards[O.prizes[rnd(O.prizes.length)]]] }); return;
+    case 'peekPrize': if (O.prizes.length) markFx(st, ctx, 'looked'); if (O.prizes.length) needIn(st, ctx, 'peek', { kind: 'show', label: '상대의 프라이즈 1장', cids: [st.cards[O.prizes[rnd(O.prizes.length)]]] }); return;
     case 'pick': { const ts = targetsOf(st, ctx, a[0], '대상 포켓몬을 고르세요'); const as = opt('as'); if (ts[0]) ctx.svars[as ? as.slice(3) : 't'] = ts[0].sid; return; }
     case 'choose': {
       const i = needIn(st, ctx, 'choose', { kind: 'choose', label: '하나를 고르세요', options: s.opts.map(x => x.label) });
@@ -1007,9 +1113,30 @@ function swapIn(st, q, slot) {
   const old = Q.active; Q.bench.splice(f.idx, 1); if (old) { old.cond = {}; if (old.fx.la && old.fx.la.leave) delete old.fx.la; Q.bench.splice(f.idx, 0, old); }
   Q.active = slot; slot.moved = st.turn;
   log(st, q, `${Q.name}: ${cname(topCard(st, slot))}이(가) 배틀필드로${old ? ` (${cname(topCard(st, old))}은(는) 벤치로)` : ''}`);
+  onToBench(st, q, old, slot);
 }
-function applyCond(st, t, k) {
+function canHeal(st, t) {
+  const q = sideOf(st, t.sid); if (q < 0 || st.players[q].active !== t) return true;
+  return !allSlots(st, 1 - q).some(b => rawAbKeys(st, b).includes('onoheal') && abilityActive(st, b));
+}
+function fxImmune(st, ctx, t) {
+  if (!ctx || !t) return false; const q = sideOf(st, t.sid); if (q === ctx.p) return false;
+  const c = topCard(st, t);
+  if (ctx.kind === 'atk') {
+    for (const e of t.en) { const n = card(st, e).n; if (n === 'Mist Energy') return true; if (n === 'Rocky Fighting Energy' && slotTypes(st, t).includes('F')) return true; }
+    for (const x of abPass(st, t)) { if (x.key === 'pnofx') return true; if (x.key.startsWith('pnofx:') && matchCard(st, c, x.key.slice(6), {}, t)) return true; }
+    for (const x of teamAbPass(st, q, /^mnofx:/)) if (matchCard(st, c, x.key.slice(6), {}, t)) return true;
+    const A = ctx.src && slotOf(st, ctx.src);
+    if (A) for (const x of abPass(st, t)) if (x.key === 'pimmSE' && A.en.some(e => !isBasicEnergy(card(st, e)))) return true;
+  }
+  if (ctx.kind === 'ab') for (const x of abPass(st, t)) if (x.key === 'pnofxAb' || x.key === 'pnofx2') return true;
+  if (ctx.kind === 'atk') for (const x of abPass(st, t)) if (x.key === 'pnofx2') return true;
+  return false;
+}
+function applyCond(st, t, k, ctx) {
   const q = sideOf(st, t.sid); const c = topCard(st, t);
+  if (fxImmune(st, ctx, t)) { log(st, q, `${cname(c)}: 효과를 받지 않음`); return; }
+  if (t.en.some(e => card(st, e).n === 'Bubbly Water Energy') && slotTypes(st, t).includes('W')) { log(st, q, `${cname(c)}: 특수상태가 되지 않음 (버블리 워터 에너지)`); return; }
   for (const x of stadHas(st, /^nocond/)) if (matchCard(st, c, x.key.split(':')[1], {}, t)) { log(st, q, `${cname(c)}: 특수상태가 되지 않음`); return; }
   for (const x of toolPass(st, t)) if (x.key === 'hp+60:ancient' && has(c, 'Ancient')) return;
   if (isFossil(c)) return;
@@ -1018,10 +1145,16 @@ function applyCond(st, t, k) {
   if (['slp', 'par', 'cnf'].includes(base)) { delete t.cond.slp; delete t.cond.par; delete t.cond.cnf; }
   t.cond[base] = base === 'par' ? st.turn : true;
   if (base === 'psn' && mul) t.cond.psnX = mul;
+  if (base === 'cnf' && mul) t.cond.cnfX = mul;
   log(st, q, `${cname(c)}: ${COND_KO[base]} 상태`);
 }
 function placeCounters(st, ctx, t, n) {
   if (!n) return;
+  const q = sideOf(st, t.sid);
+  if (ctx && q !== ctx.p && (ctx.kind === 'atk' || ctx.kind === 'ab')) {
+    if (fxImmune(st, ctx, t)) { log(st, q, `${cname(topCard(st, t))}: 효과를 받지 않음`); return; }
+    if (stadHas(st, /^cage$/).length && st.players[q].active !== t) { log(st, q, `${cname(topCard(st, t))}: 배틀 케이지로 벤치에 데미지 카운터가 올라가지 않음`); return; }
+  }
   t.dmg += n * 10; log(st, sideOf(st, t.sid), `${cname(topCard(st, t))}에게 데미지 카운터 ${n}개`);
 }
 function benchProtected(st, t, attackerSide) {
@@ -1037,7 +1170,14 @@ function applyDamage(st, ctx, t, n, o = {}) {
   const p = ctx.p, q = sideOf(st, t.sid), A = ctx.src ? slotOf(st, ctx.src) : null, ac = A && topCard(st, A), tc = topCard(st, t);
   const fromAtk = o.fromAtk !== false && ctx.kind === 'atk';
   if (fromAtk && benchProtected(st, t, p)) { log(st, q, `${cname(tc)}: 벤치에서 데미지를 받지 않음`); return 0; }
-  if (fromAtk && q !== p && t.fx.imm && t.fx.imm.until >= st.turn && !ctx.ignoreDfx && (!t.fx.imm.f || matchCard(st, ac, t.fx.imm.f, ctx, A))) { log(st, q, `${cname(tc)}: 효과로 데미지를 받지 않음`); return 0; }
+  const igD = ctx.ignoreDfx || (A && abPass(st, A).some(x => x.key === 'pignoreDfx'));
+  if (fromAtk && q !== p && t.fx.imm && t.fx.imm.until >= st.turn && !igD && (!t.fx.imm.f || matchCard(st, ac, t.fx.imm.f, ctx, A))) { log(st, q, `${cname(tc)}: 효과로 데미지를 받지 않음`); return 0; }
+  if (fromAtk && q !== p && A) {
+    const Q = st.players[q];
+    if (Q.futImm && Q.futImm.until >= st.turn && has(tc, 'Future') && isEx(ac) && Q.active && Q.active.sid === Q.futImm.sid) { log(st, q, `${cname(tc)}: 효과로 데미지를 받지 않음`); return 0; }
+    if (abPass(st, t).some(x => x.key === 'pimmSE') && A.en.some(e => !isBasicEnergy(card(st, e)))) { log(st, q, `${cname(tc)}: 특성으로 데미지를 받지 않음`); return 0; }
+    if (Q.bench.some(b => rawAbKeys(st, b).includes('mimmLowE') && abilityActive(st, b)) && countEnergy(st, A) <= 2) { log(st, q, `${cname(tc)}: 특성으로 데미지를 받지 않음`); return 0; }
+  }
   if (o.main && A) {
     for (const b of st.boost) if (b.p === p && b.turn === st.turn && matchCard(st, tc, b.def, ctx, t) && (!b.atk || matchCard(st, ac, b.atk, ctx, A))) n += b.n;
     for (const x of toolPass(st, A).concat(energyPass(st, A))) { const m = x.key.match(/^atk\+(\d+):([^:]+)(?::(.+))?$/); if (m && matchCard(st, tc, m[2], ctx, t) && (!m[3] || matchCard(st, ac, m[3], ctx, A))) n += +m[1]; }
@@ -1047,6 +1187,8 @@ function applyDamage(st, ctx, t, n, o = {}) {
     }
     for (const x of teamAbPass(st, p, /^matk\+/)) { const m = x.key.match(/^matk\+(\d+)(?::(.+))?$/); if (!m[2] || matchCard(st, ac, m[2], ctx, A)) n += +m[1]; }
     for (const x of stadHas(st, /^satk\+/)) { const m = x.key.match(/^satk\+(\d+):(.+)$/); if (m && matchCard(st, ac, m[2], ctx, A)) n += +m[1]; }
+    for (const x of teamAbPass(st, p, /^matkD\+/)) { const m = x.key.match(/^matkD\+(\d+):(.+)$/); if (m && matchCard(st, tc, m[2], ctx, t)) n += +m[1]; }
+    if (q !== p) for (const x of teamAbPass(st, q, /^oatk-/)) { const m = x.key.match(/^oatk-(\d+)(?::(.+))?$/); if (!m) continue; const f = m[2]; if ((f === 'act' && st.players[q].active === x.src) || (f === 'tool' && A.tl.length) || !f) n -= +m[1]; }
     if (A.fx.nb && A.fx.nb.turn === st.turn && (!A.fx.nb.name || A.fx.nb.name === ctx.atkEn)) n += A.fx.nb.n;
     if (A.fx.tb && A.fx.tb.turn === st.turn) n += A.fx.tb.n;
     if (A.fx.wk && A.fx.wk.until >= st.turn) n -= A.fx.wk.n;
@@ -1055,19 +1197,30 @@ function applyDamage(st, ctx, t, n, o = {}) {
   if (o.wr && n > 0 && ac && st.players[q].active === t && q !== p) {
     let w = tc.w, wr = tc.w && tc.w[1];
     if (tc.t && tc.t.includes('N') && teamAbPass(st, 1 - q, /^weakP:N/).length) w = ['P', '×2'];
-    if (w && !(t.fx.nw >= st.turn) && ac.t && ac.t.includes(w[0])) { const v = w[1] || '×2'; n = (v[0] === '×' || v[0] === 'x') ? n * (parseInt(v.slice(1)) || 2) : n + (parseInt(v) || 0); log(st, q, `약점 ${v}`, 'adj'); }
-    if (tc.r && !ctx.nores && ac.t && ac.t.includes(tc.r[0])) { n = Math.max(0, n + (parseInt(tc.r[1]) || -30)); log(st, q, `저항력 ${tc.r[1]}`, 'adj'); }
+    if (t.fx.wch && t.fx.wch.until >= st.turn) w = [t.fx.wch.t, t.fx.wch.v || (w && w[1]) || '×2'];
+    const at = slotTypes(st, A);
+    if (w && !(t.fx.nw >= st.turn) && at.includes(w[0])) { let v = w[1] || '×2';
+      if ((v[0] === '×' || v[0] === 'x') && [0, 1].some(r => allSlots(st, r).some(b => rawAbKeys(st, b).includes('wx3') && abilityActive(st, b)) && allSlots(st, r).some(b => topCard(st, b).n === 'Volbeat'))) v = '×3'; n = (v[0] === '×' || v[0] === 'x') ? n * (parseInt(v.slice(1)) || 2) : n + (parseInt(v) || 0); log(st, q, `약점 ${v}`, 'adj'); }
+    if (tc.r && !ctx.nores && at.includes(tc.r[0])) { n = Math.max(0, n + (parseInt(tc.r[1]) || -30)); log(st, q, `저항력 ${tc.r[1]}`, 'adj'); }
   }
-  if (fromAtk && q !== p && !ctx.ignoreDfx) {
-    if (t.fx.sh && t.fx.sh.until >= st.turn) n -= t.fx.sh.n;
+  if (fromAtk && q !== p && !igD) {
+    if (t.fx.sh && t.fx.sh.until >= st.turn && (!t.fx.sh.f || matchCard(st, ac, t.fx.sh.f, ctx, A))) n -= t.fx.sh.n;
     if (t.fx.vu && t.fx.vu.until >= st.turn) n += t.fx.vu.n;
-    for (const x of toolPass(st, t)) { const m = x.key.match(/^def-(\d+)(?::([A-Z]+|mega))?(?::once)?$/); if (m && (!m[2] || (m[2] === 'mega' ? has(ac, 'MEGA') && !has(tc, 'MEGA') : ac && ac.t && m[2].split('').some(c => ac.t.includes(c))))) { n -= +m[1]; if (x.key.endsWith(':once') && n > -999) { moveToZone(st, x.iid, 'discard'); log(st, q, `${cname(card(st, x.iid))} 발동 후 트래시`); } } }
+    for (const x of toolPass(st, t)) { const m = x.key.match(/^def-(\d+)(?::([A-Z]+|mega|hasab))?(?::once)?$/); if (m && (!m[2] || (m[2] === 'mega' ? has(ac, 'MEGA') && !has(tc, 'MEGA') : m[2] === 'hasab' ? !!(ac && ac.ab && ac.ab.length) : ac && ac.t && m[2].split('').some(c => slotTypes(st, A).includes(c))))) { n -= +m[1]; if (x.key.endsWith(':once') && n > -999) { moveToZone(st, x.iid, 'discard'); log(st, q, `${cname(card(st, x.iid))} 발동 후 트래시`); } } }
     for (const x of abPass(st, t)) { const m = x.key.match(/^pdef-(\d+)(?::(.+))?$/); if (!m) continue; const f = m[2]; let ok = !f; if (f) { if (f === 'full') ok = t.dmg === 0; else if (/^[A-Z]+$/.test(f)) ok = !!(ac && ac.t && f.split('').some(c => ac.t.includes(c))); else if (/^eA/.test(f)) ok = evalCond(st, { p: q, src: t.sid, vars: {} }, f); else ok = matchCard(st, ac, f, ctx, A); } if (ok) n -= +m[1]; }
     for (const x of teamAbPass(st, q, /^mdef-/)) { const m = x.key.match(/^mdef-(\d+)(?::(.+))?$/); const f = m[2]; if (!f || (/^e[A-Z]$/.test(f) ? countEnergy(st, t, f[1]) > 0 : matchCard(st, tc, f, {}, t))) n -= +m[1]; }
     for (const x of stadHas(st, /^sdef-/)) { const m = x.key.match(/^sdef-(\d+):([^:]+)(?::(.+))?$/); if (m && matchCard(st, tc, m[2], {}, t) && (!m[3] || matchCard(st, ac, m[3], ctx, A))) n -= +m[1]; }
     const Q = st.players[q]; if (Q.tsh && Q.tsh.until >= st.turn && (!Q.tsh.f || matchCard(st, tc, Q.tsh.f, {}, t))) n -= Q.tsh.n;
+    const uq = {}; for (const x of teamAbPass(st, q, /^mdefU-/)) { const m = x.key.match(/^mdefU-(\d+):(.+)$/); if (m && !uq[x.key] && matchCard(st, tc, m[2], {}, t) && (!x.prog || evalCond(st, { p: q, src: x.src.sid, vars: {} }, x.prog))) { uq[x.key] = 1; n -= +m[1]; } }
   }
   n = Math.max(0, n);
+  if (fromAtk && q !== p && n > 0) {
+    if (t.fx.thr && t.fx.thr.until >= st.turn && n <= t.fx.thr.n) { log(st, q, `${cname(tc)}: ${t.fx.thr.n} 이하의 데미지를 받지 않음`); n = 0; }
+    for (const x of abPass(st, t)) {
+      const m = x.key.match(/^pimmGE:(\d+)$/); if (m && n >= +m[1]) { log(st, q, `${cname(tc)}: 특성으로 ${m[1]} 이상의 데미지를 받지 않음`); n = 0; }
+      if (n > 0 && x.key === 'pcoinimm' && (!x.prog || evalCond(st, { p: q, src: t.sid, vars: {} }, x.prog))) { const h = flip(); log(st, q, `🪙 ${cname(tc)} 특성 동전: ${h ? '앞면 — 데미지를 받지 않음' : '뒷면'}`, 'coin', { r: h ? 'H' : 'T' }); if (h) n = 0; }
+    }
+  }
   const hp = maxHp(st, t), rem = hp - t.dmg;
   if (fromAtk && n >= rem && rem > 0) {
     const sturdyTool = toolPass(st, t).find(x => x.key === 'sturdy');
@@ -1083,6 +1236,18 @@ function applyDamage(st, ctx, t, n, o = {}) {
       m = x.key.match(/^hitdraw:(\d+)$/); if (m) draw(st, q, +m[1]);
       if (x.key === 'hitpsn') applyCond(st, A, 'psn'); if (x.key === 'hitbrn') applyCond(st, A, 'brn');
     }
+    const at2 = slotTypes(st, A);
+    for (const x of toolPass(st, t)) {
+      let m = x.key.match(/^hitslp(?::(.+))?$/); if (m && (!m[1] || matchCard(st, tc, m[1], {}, t))) applyCond(st, A, 'slp');
+      if (x.key === 'hitdrawW' && tc.w && at2.includes(tc.w[0])) { log(st, q, `${cname(card(st, x.iid))}: 카드 3장 드로우`); draw(st, q, 3); }
+      if (x.key === 'bomb' && !has(tc, 'MEGA') && has(ac, 'MEGA') && isEx(ac) && n >= 240) { A.dmg += 120; log(st, p, `💣 ${cname(card(st, x.iid))}: ${cname(ac)}에게 데미지 카운터 12개`); moveToZone(st, x.iid, 'discard'); }
+      if (x.key === 'hitfan' && A.en.length && st.players[p].bench.length) { const e = A.en[A.en.length - 1]; const b = st.players[p].bench[0]; detach(st, e); b.en.push(e); log(st, q, `${cname(card(st, x.iid))}: ${cname(ac)}의 ${cname(card(st, e))} → ${cname(topCard(st, b))}`); }
+    }
+    for (const x of abPass(st, t)) {
+      let m = x.key.match(/^hitbackE:(\d+):([A-Z])$/); if (m) { const k = +m[1] * countEnergy(st, t, m[2]); if (k) { A.dmg += k * 10; log(st, p, `반격! ${cname(ac)}에게 데미지 카운터 ${k}개`); } }
+      if (x.key === 'hitdiscE' && A.en.length) { const e = A.en[A.en.length - 1]; moveToZone(st, e, 'discard'); log(st, p, `${cname(tc)}의 특성: ${cname(ac)}의 ${cname(card(st, e))} 트래시`); }
+    }
+    for (const x of teamAbPass(st, q, /^mhitback:/)) { const m = x.key.match(/^mhitback:(\d+):(.+)$/); if (m && matchCard(st, tc, m[2], {}, t)) { A.dmg += +m[1] * 10; log(st, p, `반격! ${cname(ac)}에게 데미지 카운터 ${m[1]}개`); } }
     if (t.fx.ctr && t.fx.ctr.until >= st.turn) { A.dmg += t.fx.ctr.n * 10; log(st, p, `반격! ${cname(ac)}에게 데미지 카운터 ${t.fx.ctr.n}개`); }
     if (t.fx.ctrEq && t.fx.ctrEq >= st.turn) { A.dmg += n; log(st, p, `반격! ${cname(ac)}에게 ${n} 데미지만큼 카운터`); }
   }
@@ -1112,7 +1277,10 @@ function opGet(st, ctx, s, byOpp) {
   const okc = i => { const c = card(st, i); return slotsF ? slotsF.some(f => matchCard(st, c, f, ctx)) : matchCard(st, c, F, ctx); };
   let cand = zone.filter(okc);
   let max = Math.min(max0, slotsF ? slotsF.length : 99, cand.length);
-  if (dest === 'bench' || dest === 'obench') { const q = dest === 'obench' ? 1 - chooser : chooser; max = Math.min(max, benchMaxOf(st, q) - st.players[q].bench.length); }
+  let room = 99;
+  if (dest === 'bench' || dest === 'obench') { const q = dest === 'obench' ? 1 - chooser : chooser; room = benchMaxOf(st, q) - st.players[q].bench.length; max = Math.min(max, room); }
+  // 덱(비공개 영역)을 살펴보는 것 자체가 효과로 인정됨 → 사용 가능 판정·취소 시 덱 섞기에 사용
+  if ((from === 'deck' || from.startsWith('top')) && zone.length && max0 > 0 && room > 0) markFx(st, ctx, 'looked');
   const min = Math.min(min0, max);
   let sel = [];
   if (max > 0 || (from.startsWith('top') && fl('rest') === 'rest:top')) {
@@ -1166,13 +1334,14 @@ function getLabel(F, min, max, dest, from) {
 }
 function opEnergyOut(st, ctx, s) {
   const a = s.args; const nraw = a[0]; const spec = a[1]; const f = a.slice(2).find(x => !['opt'].includes(x) && !x.startsWith('as:')); const optional = a.includes('opt');
-  const ts = targetsOf(st, ctx, spec, '에너지를 고를 포켓몬을 고르세요', { k: 'es', filter: x => x.en.some(e => energyOk(st, e, f, x)) });
+  const ts = targetsOf(st, ctx, spec, '에너지를 고를 포켓몬을 고르세요', { k: 'es', filter: x => x.en.some(e => energyOk(st, e, f, x)) && !fxImmune(st, ctx, x) });
   const pool = ts.flatMap(t => t.en.filter(e => energyOk(st, e, f, t)));
   let sel;
   const n = nraw === 'all' ? 99 : evalNum(st, ctx, nraw);
   if (nraw === 'all' || pool.length <= n && !optional) sel = pool.slice(0, n);
   else sel = needIn(st, ctx, 'en', { kind: 'cards', label: `에너지를 ${optional ? '0~' : ''}${Math.min(n, pool.length)}개 고르세요`, from: pool, sel: pool, min: optional ? 0 : Math.min(n, pool.length), max: Math.min(n, pool.length) });
-  for (const e of sel) moveToZone(st, e, s.op === 'discE' ? 'discard' : s.op === 'eToHand' ? 'hand' : 'deck');
+  const Asl = ctx.kind === 'atk' && ctx.src ? slotOf(st, ctx.src) : null;
+  for (const e of sel) { if (Asl && s.op === 'discE' && Asl.en.includes(e) && /^(Boomerang|Nitro Fire) Energy$/.test(card(st, e).n)) (ctx.retE = ctx.retE || []).push(e); moveToZone(st, e, s.op === 'discE' ? 'discard' : s.op === 'eToHand' ? 'hand' : 'deck'); }
   if (s.op === 'eToDeck') for (const q of [0, 1]) shuffle(st.players[q].deck);
   const as = a.find(x => x.startsWith('as:')); ctx.vars[as ? as.slice(3) : 'x'] = sel.length;
   if (sel.length) log(st, ctx.p, `에너지 ${sel.length}개 (${sel.map(e => cname(card(st, e))).join(', ')}) → ${{ discE: '트래시', eToHand: '패', eToDeck: '덱' }[s.op]}`);
@@ -1251,29 +1420,53 @@ function reqsFail(st, p, fx, src, self) {
 function reqKo(c) {
   const m = { koLast: '상대의 바로 전 차례에 자신의 포켓몬이 기절했을 때만 쓸 수 있어요.', 'hand=0': '패의 마지막 1장일 때만 쓸 수 있어요.', Aactive: '배틀필드에 있을 때만 쓸 수 있어요.', Abench: '벤치에 있을 때만 쓸 수 있어요.', supused: '이 차례에 해당 서포트를 사용해야 쓸 수 있어요.', '!myfirst': '자신의 첫 번째 차례에는 쓸 수 없어요.', secondfirst: '후공의 첫 차례에만 쓸 수 있어요.', myfirst: '자신의 첫 차례에만 쓸 수 있어요.' };
   if (m[c]) return m[c];
+  if (/^supused:/.test(c)) return '이 차례에 패에서 해당 서포트를 사용해야 쓸 수 있어요.';
+  if (/^!usedLastAny:/.test(c)) return '자신의 바로 전 차례에 이 기술(또는 지정된 기술)을 사용했다면 쓸 수 없어요.';
+  if (/inplay:/.test(c)) return '필요한 포켓몬이 자신의 필드에 있어야 쓸 수 있어요.';
+  if (/^MA:/.test(c)) return '자신의 배틀 포켓몬이 조건을 만족해야 쓸 수 있어요.';
+  if (c === 'Amoved' || c === 'MAmoved') return '이번 차례에 벤치에서 배틀필드로 나왔을 때만 쓸 수 있어요.';
+  if (c === 'Abenched') return '이번 차례에 배틀필드에서 벤치로 이동했을 때만 쓸 수 있어요.';
   let mm = c.match(/^hand>=(\d+)$/); if (mm) return `패를 ${mm[1]}장 트래시해야 해서, 이 카드 말고 패가 ${mm[1]}장 이상 필요해요.`;
   mm = c.match(/^oprz(<=|=)(\d+)$/); if (mm) return `상대의 남은 프라이즈가 ${mm[2]}장${mm[1] === '<=' ? ' 이하' : ''}일 때만 쓸 수 있어요.`;
   return `사용 조건을 만족하지 않아요 (${c}).`;
 }
 
 /* ===== 기절 / 턴 ===== */
-function checkKO(st) {
+function checkKO(st, depth = 0) {
   if (st.phase !== 'play') return;
+  let again = false;
   for (let p = 0; p < 2; p++) {
     for (const s of allSlots(st, p).slice()) {
       const hp = maxHp(st, s);
       if (hp > 0 && s.dmg >= hp) {
         const top = topCard(st, s); let val = prizeValue(st, s);
         const wasActive = st.players[p].active === s;
+        const K = st.koByAtk && st.koByAtk.p === 1 - p ? st.koByAtk : null; const KA = K && slotOf(st, K.sid); const kc = KA && topCard(st, KA);
         if (wasActive && st.flags.prizeBonus && st.cur === 1 - p && st.flags.attacked) { val += st.flags.prizeBonus; st.flags.prizeBonus = 0; }
+        if (wasActive && s.fx.pb && s.fx.pb.turn === st.turn && st.cur === 1 - p) val += s.fx.pb.n;
+        const ap = abPass(st, s); const kp = { p, src: s.sid, vars: {} };
+        if (K) {
+          if (kc && isEx(kc) && ap.some(x => x.key === 'noprizeEx')) { val = 0; log(st, p, `${cname(top)}: 특성으로 상대는 프라이즈를 가져갈 수 없음`); }
+          for (const x of ap) if (x.key === 'prize-1if' && evalCond(st, kp, x.prog)) val -= 1;
+          if (kc && isEx(kc) && slotTypes(st, s).includes('D') && teamAbPass(st, p, /^mprize-1D$/).length) val -= 1;
+          if (KA) for (const x of abPass(st, KA)) { const m = x.key.match(/^prize\+1:(.+)$/); if (m && matchCard(st, top, m[1], {}, s)) val += 1; }
+          if (wasActive && ap.some(x => x.key === 'kocnt6') && KA) { KA.dmg += 60; again = true; log(st, 1 - p, `${cname(top)}의 특성: ${cname(kc)}에게 데미지 카운터 6개`); }
+          if (ap.some(x => x.key === 'kocoinko') && KA) { const h = flip(); log(st, p, `🪙 ${cname(top)}의 특성: ${h ? '앞면 — 공격한 포켓몬 기절' : '뒷면'}`, 'coin', { r: h ? 'H' : 'T' }); if (h) { KA.dmg = maxHp(st, KA); again = true; } }
+          if (wasActive) for (const x of ap.concat(toolPass(st, s))) { const m = x.key.match(/^komoveE:([A-Z]|any):(\d+)(:rc4)?$/); if (!m) continue; if (m[3] && (topCard(st, s).rc || 0) !== 4) continue; const b = st.players[p].bench[0]; if (!b) continue; const es = s.en.filter(e => isBasicEnergy(card(st, e)) && (m[1] === 'any' || card(st, e).t === m[1])).slice(0, +m[2]); for (const e of es) { detach(st, e); b.en.push(e); } if (es.length) log(st, p, `${cname(top)}: 기본 에너지 ${es.length}개 → ${cname(topCard(st, b))}`); }
+        }
+        if (wasActive && st.cur === 1 - p) { const tg = teamAbPass(st, 1 - p, /^koflip$/); if (tg.length) { const h = flip(); log(st, 1 - p, `🪙 ${cname(topCard(st, tg[0].src))}의 특성: ${h ? '앞면 — 프라이즈 1장 더' : '뒷면'}`, 'coin', { r: h ? 'H' : 'T' }); if (h) val += 1; } }
+        val = Math.max(0, val);
         log(st, p, `💥 ${cname(top)} 기절! ${st.players[1 - p].name}은(는) 프라이즈 ${val}장을 가져갑니다.`, 'sys');
-        for (const c of slotCards(s)) st.players[ownerOf(c)].discard.push(c);
+        const toHand = K && ap.some(x => x.key === 'kohand') ? s.pk[s.pk.length - 1] : null;
+        for (const c of slotCards(s)) (c === toHand ? st.players[ownerOf(c)].hand : st.players[ownerOf(c)].discard).push(c);
+        if (toHand) log(st, p, `${cname(top)}: 트래시 대신 패로`);
         removeSlot(st, s.sid);
         st.players[1 - p].pend += val; st.players[p].koTurn = st.turn;
         if (wasActive) st.players[p].active = null;
       }
     }
   }
+  if (again && depth < 3) return checkKO(st, depth + 1);
   for (let p = 0; p < 2; p++) { const P = st.players[p]; if (P.pend > P.prizes.length) P.pend = P.prizes.length; }
   const empty = [0, 1].map(p => !st.players[p].active && st.players[p].bench.length === 0);
   if (empty[0] && empty[1]) return win(st, -1, '양쪽 모두 필드에 포켓몬 없음');
@@ -1297,19 +1490,101 @@ function checkup(st) {
       const oA = st.players[1 - p].active; if (oA && abPass(st, oA).some(x => x.key.startsWith('psnplus'))) k += 5;
       s.dmg += 10 * k; log(st, p, `☠ ${nm}: 독 데미지 ${10 * k}`);
     }
+    if (c.brn) { const ex = teamAbPass(st, 1 - p, /^brnplus:/).reduce((n, x) => n + +x.key.slice(8), 0); if (ex) { s.dmg += ex * 10; log(st, p, `🔥 ${nm}: 화상 데미지 카운터 +${ex}`); } }
     if (c.brn) { s.dmg += 20; const h = flip(); log(st, p, `🔥 ${nm}: 화상 20 — 동전 ${h ? '앞면, 화상 회복' : '뒷면'}`, 'coin', { r: h ? 'H' : 'T' }); if (h) delete c.brn; }
-    if (c.slp) { const h = flip(); log(st, p, `💤 ${nm}: 잠듦 — 동전 ${h ? '앞면, 깨어남' : '뒷면, 계속 잠듦'}`, 'coin', { r: h ? 'H' : 'T' }); if (h) delete c.slp; }
+    if (c.slp) { const h = flip(); log(st, p, `💤 ${nm}: 잠듦 — 동전 ${h ? '앞면, 깨어남' : '뒷면, 계속 잠듦'}`, 'coin', { r: h ? 'H' : 'T' }); if (h) delete c.slp; else if (abPass(st, s).some(x => x.key === 'slpheal') && s.dmg) { s.dmg = 0; log(st, p, `💚 ${nm}: 잠든 채로 데미지 모두 회복`); } }
     if (c.par && p === st.cur && c.par !== st.turn) { delete c.par; log(st, p, `⚡ ${nm}: 마비 회복`); }
+  }
+  for (let p = 0; p < 2; p++) for (const src of allSlots(st, p)) {
+    if (!abilityActive(st, src)) continue; const ks = abPass(st, src).map(x => x.key); const sn = cname(topCard(st, src));
+    if (ks.includes('chkFroslass')) { for (let r = 0; r < 2; r++) for (const t of allSlots(st, r)) { const tc = topCard(st, t); if (tc.ab && tc.ab.length && tc.n !== 'Froslass') t.dmg += 10; } log(st, p, `${sn}의 특성: 특성을 가진 포켓몬에게 데미지 카운터 1개씩`); }
+    if (ks.includes('chkBasic2') && st.players[p].active === src) { for (const t of allSlots(st, 1 - p)) if (isBasicPk(topCard(st, t))) t.dmg += 20; log(st, p, `${sn}의 특성: 상대의 기본 포켓몬에게 데미지 카운터 2개씩`); }
   }
   checkKO(st);
 }
 function endTurnNow(st) {
+  const cp = st.cur, CP = st.players[cp];
+  // 차례 끝 효과
+  for (const s of allSlots(st, cp)) {
+    if (CP.active === s) for (const x of toolPass(st, s)) if (x.key === 'powerglass') { const e = CP.discard.find(i => isBasicEnergy(card(st, i)) && slotTypes(st, s).includes(card(st, i).t)) || CP.discard.find(i => isBasicEnergy(card(st, i))); if (e) { detach(st, e); s.en.push(e); log(st, cp, `${cname(card(st, x.iid))}: 트래시의 ${cname(card(st, e))}을(를) ${cname(topCard(st, s))}에게 붙임`); } }
+    for (const e of s.en.slice()) if (card(st, e).n === 'Ignition Energy') { moveToZone(st, e, 'discard'); log(st, cp, `이그니션 에너지 트래시 (차례 끝)`); }
+    for (const t of s.tl.slice()) if (/^Technical Machine/.test(card(st, t).n) && passivesOf(fxOfCard(card(st, t))).some(x => x.key === 'tmEot')) { moveToZone(st, t, 'discard'); log(st, cp, `${cname(card(st, t))} 트래시 (차례 끝)`); }
+  }
+  for (const ev of (st.eot || []).filter(e => e.turn === st.turn)) {
+    if (ev.k === 'hand') { const Q = st.players[ev.p]; if (Q.hand.length >= ev.n) { const h = Q.hand.splice(0); Q.discard.push(...h); log(st, ev.p, `${Q.name}: 차례 끝 — 패 ${h.length}장 모두 트래시`); } continue; }
+    const t = slotOf(st, ev.sid); if (!t) continue; const q = sideOf(st, t.sid); if (st.players[q].active !== t) continue;
+    if (ev.k === 'eotKoD') { t.dmg = maxHp(st, t); log(st, q, `${cname(topCard(st, t))}: 지난 기술의 효과로 기절`); }
+    if (ev.k === 'eotCntD') { t.dmg += ev.n * 10; log(st, q, `${cname(topCard(st, t))}: 지난 기술의 효과로 데미지 카운터 ${ev.n}개`); }
+    if (ev.k === 'eotDiscD') { const nm = cname(topCard(st, t)); const all = slotCards(t); removeSlot(st, t.sid); for (const c of all) st.players[ownerOf(c)].discard.push(c); log(st, q, `${nm}: 지난 기술의 효과로 붙은 카드째 트래시`); }
+  }
+  if (st.eot) st.eot = st.eot.filter(e => e.turn > st.turn);
+  checkKO(st); if (st.phase !== 'play') return;
   log(st, st.cur, `${st.players[st.cur].name} 차례 종료`, 'sys');
   checkup(st);
   if (st.phase === 'play') startTurn(st, 1 - st.cur);
 }
 
 /* ===== 액션 적용 ===== */
+function markFx(st, ctx, k) { if (ctx) ctx[k] = true; if (st.fxMark) st.fxMark[k] = true; }
+// 효과 판정용 상태 요약 (덱 순서·로그·사용한 카드 위치 등은 무시)
+function stSig(st, ex) {
+  const sl = s => s && Object.assign({}, s, { sid: 0, en: s.en.slice().sort(), abUsed: 0 });
+  const P = st.players.map(Q => Object.assign({}, Q, {
+    deck: Q.deck.slice().sort(), hand: Q.hand.filter(i => i !== ex).sort(), discard: Q.discard.filter(i => i !== ex).sort(),
+    lost: (Q.lost || []).slice().sort(), prizes: Q.prizes.slice().sort(), active: sl(Q.active),
+    bench: Q.bench.map(sl).map(x => JSON.stringify(x)).sort()
+  }));
+  const f = {}; for (const k in st.flags) if (!/^(supporter|supName|supCid|stad\d|ab:)/.test(k)) f[k] = st.flags[k];
+  return JSON.stringify({ P, f, stad: st.stadium && st.stadium.iid, boost: st.boost, eot: st.eot || [], ph: st.phase, cur: st.cur, w: st.winner });
+}
+// 이 행동(트레이너스/특성/스타디움 효과)이 실제로 무언가를 하는지 미리 돌려 본다
+function fxUseful(st0, a, ex) {
+  const base = stSig(st0, ex);
+  const auto = s => {
+    const pr = s.prompt;
+    if (pr.kind === 'trig') return { type: 'trig', yes: true };
+    let v;
+    if (pr.kind === 'cards') v = pr.sel.slice(0, Math.max(pr.min, Math.min(pr.max, pr.sel.length)));
+    else if (pr.kind === 'slots') v = pr.options.slice(0, Math.max(pr.min, Math.min(pr.max, 1)));
+    else if (pr.kind === 'number') v = pr.max;
+    else if (pr.kind === 'spread') { v = {}; if (pr.options[0]) v[pr.options[0]] = pr.total; }
+    else if (pr.kind === 'show') v = 1; else v = 0;
+    return { type: 'answer', id: pr.id, v };
+  };
+  const go = (s, depth) => {
+    for (let g = 0; g < 40 && s.prompt; g++) {
+      if (s.fxMark.looked || s.fxMark.flipped) return true;
+      const pr = s.prompt;
+      if (pr.kind === 'choose' && depth < 3) {
+        for (let i = 0; i < pr.options.length; i++) { const r = apply(s, null, { type: 'answer', id: pr.id, v: i }); if (r.err) return true; if (go(r.st, depth + 1)) return true; }
+        return false;
+      }
+      const r = apply(s, null, auto(s)); if (r.err) return true; s = r.st;
+    }
+    if (s.prompt) return true;
+    if (s.fxMark.looked || s.fxMark.flipped) return true;
+    return stSig(s, ex) !== base;
+  };
+  const s1 = JSON.parse(JSON.stringify(st0)); s1.fxMark = {};
+  const r = apply(s1, null, Object.assign({}, a, { force: true, dry: true }));
+  if (r.err) return true;
+  return go(r.st, 0);
+}
+ /* 상대 배틀 포켓몬이 가진 잠금 특성 */
+function oppLock(st, p, key) { const O = st.players[1 - p]; return [O.active].filter(Boolean).concat(key.startsWith('any') ? O.bench : []).some(s => abPass(st, s).some(x => x.key === key && (!x.prog || evalCond(st, { p: 1 - p, src: s.sid, vars: {} }, x.prog)))); }
+function abHandLock(st, p, c) { if (!(c && c.s === 'P' && c.ab && c.ab.length) || c.n.startsWith("Team Rocket's")) return false; const O = st.players[1 - p]; return !!O.active && abPass(st, O.active).some(x => x.key === 'oablock'); }
+/* 배틀 포켓몬이 자신의 차례에 벤치로 이동했을 때 */
+function onToBench(st, q, old, nw) {
+  if (!old) return; old.toBench = st.turn;
+  if (st.cur !== q || st.phase !== 'play') return;
+  const o = 1 - q;
+  for (const src of allSlots(st, o)) for (const x of abPass(st, src)) {
+    if (x.key === 'obenchBrn' && nw) { log(st, o, `${cname(topCard(st, src))}의 특성`); applyCond(st, nw, 'brn'); }
+    if (x.key === 'obenchCnf' && nw && st.players[o].active === src) { log(st, o, `${cname(topCard(st, src))}의 특성`); applyCond(st, nw, 'cnf'); }
+    if (x.key === 'obenchCnt2') { old.dmg += 20; log(st, o, `${cname(topCard(st, src))}의 특성: ${cname(topCard(st, old))}에게 데미지 카운터 2개`); }
+  }
+}
+const USELESS = '지금은 이 카드의 효과로 할 수 있는 것이 없어서 사용할 수 없어요.';
 function apply(st0, actor, a) {
   const st = JSON.parse(JSON.stringify(st0));
   const F = !!a.force;
@@ -1336,10 +1611,18 @@ function apply(st0, actor, a) {
     case 'cancelFx': {
       if (!st.prompt) break;
       if (!mine(st.prompt.p)) return fail('권한 없음', false);
-      const ctx = st.fx; st.prompt = null; st.fx = null;
+      const ctx = st.fx;
+      if (ctx && ctx.snap) {
+        if (ctx.flipped) return fail('동전을 던진 뒤에는 취소할 수 없어요. 효과를 끝까지 진행해 주세요.', false);
+        const back = JSON.parse(ctx.snap); back.log = st.log; if (back.prompt && back.prompt.kind === 'trig') { back.prompt = null; back.fx = null; } back.pseq = st.pseq; back.seq = Math.max(back.seq || 0, st.seq || 0);
+        if (ctx.looked) { const q = st.prompt.p === undefined ? ctx.p : ctx.p; shuffle(back.players[q].deck); }
+        log(back, ctx.p, `↩ ${ctx.title || '효과'} 사용을 취소했어요${ctx.kind === 'tr' ? ' (카드는 패로 돌아갑니다)' : ''}${ctx.looked ? ' · 덱을 섞었어요' : ''}`, 'warn');
+        return { st: back };
+      }
+      st.prompt = null; st.fx = null;
       log(st, ctx ? ctx.p : -1, '효과 처리를 중단했어요 (남은 부분은 직접 처리)', 'warn');
       if (ctx && ctx.kind === 'atk' && ctx.phase === 'pre') { attackDamage(st, ctx); }
-      checkKO(st); break;
+      checkKO(st); st.koByAtk = null; break;
     }
     case 'trig': {
       const pr = st.prompt; if (!pr || pr.kind !== 'trig') return fail('없는 선택', false);
@@ -1381,6 +1664,7 @@ function apply(st0, actor, a) {
         if (!(isBasicPk(c) && c.s === 'P')) return fail('기본 포켓몬만 바로 낼 수 있습니다.');
         if (st.phase === 'play' && !turnOK(p)) return fail('내 차례가 아닙니다.');
         if (st.phase === 'setup' && P(p).ready) return fail('이미 준비 완료했습니다.');
+        if (st.phase === 'play' && L.z === 'hand' && abHandLock(st, p, c)) return fail('상대 배틀 포켓몬의 특성으로 특성을 가진 포켓몬을 패에서 낼 수 없어요.');
       }
       let ns;
       if (a.type === 'toActive') { if (P(p).active) return fail('배틀필드에 이미 포켓몬이 있습니다.', false); detach(st, a.iid); ns = P(p).active = newSlot(st, a.iid); }
@@ -1403,11 +1687,17 @@ function apply(st0, actor, a) {
         const eeveeOK = abPass(st, f.slot).some(x => x.key === 'eeveeex') && isEx(c) && c.f === 'Eevee';
         if (a.candy) { if (!isBasicPk(top) || !has(c, 'Stage 2')) return fail('이상한사탕: 기본 포켓몬 → 2진화만 가능합니다.'); }
         else if (c.f !== top.n && !eeveeOK) return fail(`${cname(c)}은(는) ${cname(top)}에서 진화하지 않습니다.`);
+        if ((locate(st, a.iid) || {}).z === 'hand') {
+          if (P(p).evoLock >= st.turn) return fail('상대 기술의 효과로 이번 차례에는 패에서 진화할 수 없어요.');
+          if (abHandLock(st, p, c)) return fail('상대 배틀 포켓몬의 특성으로 특성을 가진 포켓몬을 패에서 낼 수 없어요.');
+        }
       }
       if (a.candy) { const candy = P(p).hand.find(i => card(st, i).n === 'Rare Candy'); if (candy) { detach(st, candy); P(p).discard.push(candy); } log(st, p, '이상한사탕 사용'); }
       const fromHand = (locate(st, a.iid) || {}).z === 'hand';
-      detach(st, a.iid); f.slot.pk.push(a.iid); f.slot.evo = st.turn; f.slot.cond = {};
+      const keepCnf = f.slot.cond.cnf && stadHas(st, /^keepcnf$/).length;
+      detach(st, a.iid); f.slot.pk.push(a.iid); f.slot.evo = st.turn; f.slot.cond = keepCnf ? { cnf: true } : {};
       log(st, p, `${cname(top)} → ${cname(c)} 진화!`);
+      if (fromHand && st.phase === 'play' && teamAbPass(st, 1 - p, /^oevoCnt4$/).length) { f.slot.dmg += 40; log(st, 1 - p, `${cname(topCard(st, teamAbPass(st, 1 - p, /^oevoCnt4$/)[0].src))}의 특성: ${cname(c)}에게 데미지 카운터 4개`); checkKO(st); }
       if (fromHand) afterEvolve(st, p, f.slot);
       break;
     }
@@ -1420,13 +1710,26 @@ function apply(st0, actor, a) {
         if (a.type === 'attachTool' && !isTool(c)) return fail('포켓몬의 도구가 아닙니다.');
         if (fromHand && st.phase === 'play' && st.cur !== p) return fail('내 차례가 아닙니다.');
         if (fromHand && a.type === 'attachEnergy' && st.flags.energy) return fail('이번 차례에 이미 손에서 에너지를 붙였습니다.');
-        if (a.type === 'attachTool' && f.slot.tl.length >= 1) return fail('이 포켓몬에는 이미 도구가 붙어 있습니다.');
+        const tmax = (topCard(st, f.slot).n.includes('Rotom') && teamAbPass(st, f.p, /^rotom2$/).length) ? 2 : 1;
+        if (a.type === 'attachTool' && f.slot.tl.length >= tmax) return fail('이 포켓몬에는 이미 도구가 붙어 있습니다.');
         if (a.type === 'attachTool' && P(1 - p).itemLock >= st.turn) return fail('이번 차례에는 아이템·도구를 사용할 수 없습니다.');
+        if (a.type === 'attachTool' && fromHand && oppLock(st, p, 'otoollock')) return fail('상대 배틀 포켓몬의 특성으로 이번 차례에는 포켓몬의 도구를 낼 수 없어요.');
+        if (a.type === 'attachTool' && fromHand && has(c, 'ACE SPEC') && oppLock(st, p, 'anyAcelock')) return fail('상대 포켓몬의 특성으로 ACE SPEC 카드를 낼 수 없어요.');
+        if (a.type === 'attachEnergy' && fromHand && f.slot.fx.noE >= st.turn) return fail('상대 기술의 효과로 이번 차례에는 이 포켓몬에게 패에서 에너지를 붙일 수 없어요.');
         if (st.phase !== 'play') return fail('게임 시작 후에 붙일 수 있습니다.');
       }
       detach(st, a.iid); f.slot[a.type === 'attachEnergy' ? 'en' : 'tl'].push(a.iid);
       if (fromHand && a.type === 'attachEnergy') st.flags.energy = true;
       log(st, p, `${cname(c)} → ${cname(topCard(st, f.slot))}에 붙임${fromHand ? '' : ' (이동)'}`);
+      if (a.type === 'attachEnergy' && c.n === 'Bubbly Water Energy' && slotTypes(st, f.slot).includes('W') && Object.keys(f.slot.cond).length) { f.slot.cond = {}; log(st, p, `${cname(topCard(st, f.slot))}: 특수상태 회복`); }
+      let endNow = false;
+      if (fromHand && a.type === 'attachEnergy' && st.phase === 'play') {
+        const S = f.slot, nmS = cname(topCard(st, S));
+        for (const x of teamAbPass(st, 1 - p, /^oattachCnt2$/)) { S.dmg += 20; log(st, 1 - p, `${cname(topCard(st, x.src))}의 특성: ${nmS}에게 데미지 카운터 2개`); }
+        if (S.fx.eCnt && S.fx.eCnt.until >= st.turn) { S.dmg += S.fx.eCnt.n * 10; log(st, p, `지난 기술의 효과: ${nmS}에게 데미지 카운터 ${S.fx.eCnt.n}개`); }
+        if (S.fx.eEnd >= st.turn) { log(st, p, '지난 기술의 효과: 에너지를 붙였으므로 차례가 끝납니다', 'warn'); endNow = true; }
+        if (P(p).active && abPass(st, P(p).active).some(x => x.key === 'attachheal90') && S.dmg > 0) { const b = S.dmg; S.dmg = Math.max(0, S.dmg - 90); log(st, p, `💚 ${nmS}: HP ${b - S.dmg} 회복 (특성)`); }
+      }
       if (fromHand && a.type === 'attachEnergy' && !isBasicEnergy(c)) {
         for (const x of passivesOf(fxOfCard(c))) if (x.key.startsWith('onattach')) {
           const fl = x.key.slice(9);
@@ -1434,6 +1737,7 @@ function apply(st0, actor, a) {
         }
       }
       checkKO(st);
+      if (endNow && st.phase === 'play' && !st.fx) endTurnNow(st);
       break;
     }
     case 'trainer': {
@@ -1446,12 +1750,21 @@ function apply(st0, actor, a) {
         if (isSupporter(c) && st.flags.supporter) return fail('서포트는 차례마다 1장만 사용할 수 있습니다.');
         if (isSupporter(c) && st.turn === 1 && !first) return fail('선공 플레이어는 첫 차례에 서포트를 사용할 수 없습니다.');
         if (isItem(c) && P(1 - p).itemLock >= st.turn) return fail('상대 효과로 이번 차례에는 아이템을 사용할 수 없습니다.');
+        if (isItem(c) && (oppLock(st, p, 'oitemlock') || oppLock(st, p, 'otoollock'))) return fail('상대 배틀 포켓몬의 특성으로 이번 차례에는 아이템을 사용할 수 없어요.');
+        if (isSupporter(c) && P(p).supLock >= st.turn) return fail('상대 기술의 효과로 이번 차례에는 서포트를 사용할 수 없어요.');
+        if (has(c, 'ACE SPEC') && oppLock(st, p, 'anyAcelock')) return fail('상대 포켓몬의 특성으로 ACE SPEC 카드를 낼 수 없어요.');
+        if (isStadium(c) && (P(p).stadLock >= st.turn || oppLock(st, p, 'ostadlock'))) return fail('상대의 효과로 이번 차례에는 스타디움을 낼 수 없어요.');
         const r = reqsFail(st, p, fx, null, a.iid); if (r) return fail(r);
+        if (!isStadium(c) && !isFossil(c) && !prog.manual && !prog.note && !a.dry && !fxUseful(st0, a, a.iid)) return fail(USELESS);
       }
       if (isStadium(c)) return apply(st0, actor, Object.assign({}, a, { type: 'stadium' }));
       if (isFossil(c)) { if (P(p).bench.length >= benchMaxOf(st, p) && !F) return fail('벤치가 가득 찼습니다.'); detach(st, a.iid); const ns = newSlot(st, a.iid); if (!P(p).active) P(p).active = ns; else P(p).bench.push(ns); log(st, p, `${cname(c)}을(를) 포켓몬으로 냄`); break; }
+      if (P(p).trCoin >= st.turn && !a.dry) {
+        const h = flip(); log(st, p, `🪙 트레이너스 사용 동전: ${h ? '앞면 — 사용 가능' : '뒷면 — 효과 없이 트래시'}`, 'coin', { r: h ? 'H' : 'T' });
+        if (!h) { detach(st, a.iid); P(p).discard.push(a.iid); if (isSupporter(c)) st.flags.supporter = true; break; }
+      }
       detach(st, a.iid); P(p).discard.push(a.iid);
-      if (isSupporter(c)) { st.flags.supporter = true; st.flags.supName = c.n; }
+      if (isSupporter(c)) { st.flags.supporter = true; st.flags.supName = c.n; st.flags.supCid = st.cards[a.iid]; }
       log(st, p, `${isSupporter(c) ? '서포트' : '아이템'} 사용: ${cname(c)}`, 'play', { cid: st.cards[a.iid] });
       startFx(st, { p, chooser: p, kind: 'tr', fx, title: cname(c), cid: st.cards[a.iid], text: koOfCard(c), self: a.iid });
       break;
@@ -1462,6 +1775,7 @@ function apply(st0, actor, a) {
         if (!isStadium(c)) return fail('스타디움 카드가 아닙니다.');
         if (st.phase !== 'play' || st.cur !== p) return fail('내 차례에만 사용할 수 있습니다.');
         if (st.flags.stadium) return fail('스타디움은 차례마다 1장만 낼 수 있습니다.');
+        if (P(p).stadLock >= st.turn || oppLock(st, p, 'ostadlock')) return fail('상대의 효과로 이번 차례에는 스타디움을 낼 수 없어요.');
         if (st.stadium && card(st, st.stadium.iid).n === c.n) return fail('같은 이름의 스타디움이 이미 나와 있습니다.');
       }
       if (st.stadium) { const o = st.stadium.iid; P(ownerOf(o)).discard.push(o); }
@@ -1472,7 +1786,7 @@ function apply(st0, actor, a) {
     case 'stadiumUse': {
       const p = a.p; if (!mine(p)) return fail('권한 없음', false); if (!st.stadium) return fail('스타디움이 없어요', false);
       const c = card(st, st.stadium.iid); const fx = fxOfCard(c); const prog = parseProg(fx);
-      if (!F) { if (st.phase !== 'play' || st.cur !== p) return fail('내 차례에만 사용할 수 있습니다.'); if (st.flags['stad' + p]) return fail('이번 차례에 이미 스타디움 효과를 사용했습니다.'); const r = reqsFail(st, p, fx, null); if (r) return fail(r); }
+      if (!F) { if (st.phase !== 'play' || st.cur !== p) return fail('내 차례에만 사용할 수 있습니다.'); if (st.flags['stad' + p]) return fail('이번 차례에 이미 스타디움 효과를 사용했습니다.'); const r = reqsFail(st, p, fx, null); if (r) return fail(r); if (!prog.manual && !a.dry && prog.steps.length && !fxUseful(st0, a, null)) return fail('지금은 스타디움 효과로 할 수 있는 것이 없어서 사용할 수 없어요.'); }
       st.flags['stad' + p] = true; log(st, p, `스타디움 효과 사용: ${cname(c)}`, 'play', { cid: st.cards[st.stadium.iid] });
       if (prog.trig === 'once') startFx(st, { p, chooser: p, kind: 'stad', fx: prog.steps.length ? fx : 'M', title: cname(c), cid: st.cards[st.stadium.iid], text: koOfCard(c) });
       if (prog.steps.some(s => s.op === 'endturn')) {} // endturn은 startFx 내부에서 처리
@@ -1487,12 +1801,18 @@ function apply(st0, actor, a) {
         if (st.flags.retreat) return fail('후퇴는 차례마다 1번만 할 수 있습니다.');
         if (A.cond.slp || A.cond.par) return fail('잠듦/마비 상태에서는 후퇴할 수 없습니다.');
         if (A.fx.nr >= st.turn) return fail('효과로 이번 차례에는 후퇴할 수 없습니다.');
+        if (A.cond.psn && P(p).psnNoRet >= st.turn) return fail('상대 효과로 이번 차례에는 독 상태인 포켓몬이 후퇴할 수 없어요.');
         const rc = retreatCost(st, A); if ((a.discard || []).length < rc) return fail(`후퇴 비용이 부족합니다 (에너지 ${rc}개 필요).`);
+      }
+      if (!a.dry && allSlots(st, 1 - p).some(b => rawAbKeys(st, b).includes('goodra') && abilityActive(st, b))) {
+        const h = flip(); log(st, p, `🪙 상대 특성 — 후퇴 동전: ${h ? '앞면, 후퇴 진행' : '뒷면, 에너지를 트래시하지 않고 후퇴 실패'}`, 'coin', { r: h ? 'H' : 'T' });
+        if (!h) { st.flags.retreat = true; break; }
       }
       for (const e of a.discard || []) { detach(st, e); P(ownerOf(e)).discard.push(e); }
       A.cond = {}; if (A.fx.la && A.fx.la.leave) delete A.fx.la;
       P(p).bench.splice(f.idx, 1, A); P(p).active = f.slot; f.slot.moved = st.turn; st.flags.retreat = true;
       log(st, p, `${cname(topCard(st, A))} 후퇴 → ${cname(topCard(st, f.slot))} 배틀필드로`);
+      onToBench(st, p, A, f.slot); checkKO(st);
       break;
     }
     case 'swap': {
@@ -1516,20 +1836,27 @@ function apply(st0, actor, a) {
         if (A.fx.na >= st.turn) return fail('효과로 이번 차례에는 기술을 사용할 수 없습니다.');
         if (P(p).lockAll >= st.turn) return fail('효과로 이번 차례에는 포켓몬이 기술을 사용할 수 없습니다.');
         if (A.fx.la && A.fx.la.until >= st.turn && A.fx.la.name === atk[0]) return fail(`효과로 「${atkName(atk)}」은(는) 지금 사용할 수 없습니다.`);
-        if (!canPay(st, A, atk[1])) return fail(`에너지가 부족합니다 (필요: ${atk[1].split('').map(x => TYPE_KO[x]).join(' ') || '없음'}).`);
+        for (const x of abPass(st, A)) if (x.key === 'pnoatk' && evalCond(st, { p, src: A.sid, vars: {} }, x.prog)) return fail('특성의 조건을 만족하지 않아 기술을 사용할 수 없어요.');
+        if (P(p).lowE >= st.turn && countEnergy(st, A) <= 2) return fail('상대 기술의 효과로 에너지가 2개 이하인 포켓몬은 기술을 사용할 수 없어요.');
+        if (!canPay(st, A, atk[1], atk)) return fail(`에너지가 부족합니다 (필요: ${atk[1].split('').map(x => TYPE_KO[x]).join(' ') || '없음'}).`);
         const r = reqsFail(st, p, fx, A.sid); if (r) return fail(r);
       }
-      st.flags.attacked = true;
+      st.flags.attacked = true; st.koByAtk = { p, sid: A.sid };
       log(st, p, `⚔ ${cname(topCard(st, A))}의 [${atkName(atk)}]`, 'atk', { cid: st.cards[A.pk[A.pk.length - 1]], ai: a.idx, from: a.from || null });
       if (A.cond.cnf) {
         const h = flip(); log(st, p, `😵 혼란 — 동전 ${h ? '앞면, 공격 가능' : '뒷면, 공격 실패 + 자신에게 데미지 30'}`, 'coin', { r: h ? 'H' : 'T' });
-        if (!h) { A.dmg += 30; checkKO(st); break; }
+        if (!h) { A.dmg += (A.cond.cnfX || 3) * 10; st.koByAtk = null; checkKO(st); break; }
+      }
+      if (A.fx.ac && A.fx.ac.until >= st.turn) {
+        let r = ''; for (let i = 0; i < A.fx.ac.n; i++) r += flip() ? 'H' : 'T';
+        log(st, p, `🪙 지난 기술의 효과 — 동전 ${r.split('').map(x => x === 'H' ? '앞' : '뒤').join(' ')}${r.includes('T') ? ': 기술이 실패했다' : ''}`, 'coin', { r });
+        if (r.includes('T')) { st.koByAtk = null; break; }
       }
       const base = parseInt(atk[2]) || 0;
       if (prog.manual) {
         const ctx = newCtx(st, { p, chooser: p, kind: 'atk', src: A.sid, atkEn: atk[0], title: atkName(atk), text: koOfAtk(atk), cid: srcCard.i, manual: true });
         ctx.dmg = a.dmg !== undefined ? a.dmg : base; ctx.nowr = a.wr === false;
-        attackDamage(st, ctx); finishFx(st, ctx); break;
+        attackDamage(st, ctx); finishFx(st, ctx); st.koByAtk = null; break;
       }
       startFx(st, { p, chooser: p, kind: 'atk', src: A.sid, fx, atkEn: atk[0], title: atkName(atk), text: koOfAtk(atk), cid: srcCard.i, dmg: base, base });
       break;
@@ -1540,12 +1867,13 @@ function apply(st0, actor, a) {
       const prog = parseProg(fxOfAb(ab));
       if (!F) {
         if (st.phase !== 'play' || st.cur !== f.p) return fail('내 차례에만 특성을 사용할 수 있습니다.');
-        if (!abilityActive(st, f.slot)) return fail('지금은 특성이 없어진 상태입니다 (스타디움 등).');
+        if (!abilityActive(st, f.slot)) return fail('지금은 특성이 없어진 상태예요 (상대 포켓몬의 특성·스타디움 등의 효과).');
         if (prog.trig === 'evo' || prog.trig === 'bench') return fail('이 특성은 패에서 내어 진화/벤치에 냈을 때만 사용할 수 있어요.');
         if (prog.trig === 'once' && f.slot.abUsed === st.turn + ':' + a.idx) return fail('이 특성은 이번 차례에 이미 사용했습니다.');
         if (prog.global && st.flags['ab:' + ab[0]]) return fail('같은 이름의 특성은 차례마다 1번만 사용할 수 있습니다.');
         if (!prog.trig && !prog.manual && !prog.steps.length) return fail('자동으로 적용되는 특성이에요. 따로 사용할 필요가 없어요.', true);
         const r = reqsFail(st, f.p, fxOfAb(ab), f.slot.sid); if (r) return fail(r);
+        if (!prog.manual && !prog.note && !a.dry && prog.steps.length && !fxUseful(st0, a, null)) return fail('지금은 이 특성으로 할 수 있는 것이 없어서 사용할 수 없어요.');
       }
       useAbility(st, f.p, f.slot, a.idx, ab, false);
       break;
@@ -1569,7 +1897,7 @@ function apply(st0, actor, a) {
     case 'takePrize': {
       const p = a.p; if (!mine(p)) return fail('권한 없음', false);
       const Q = P(p); const iid = Q.prizes[a.idx]; if (!iid) return fail('프라이즈 없음', false);
-      if (Q.pend <= 0 && !F) return fail('지금은 가져갈 프라이즈가 없습니다. (효과 처리라면 그래도 진행)');
+      if (Q.pend <= 0 && !F) return fail('지금은 가져갈 프라이즈가 없어요. (효과로 가져가야 한다면 프라이즈 카드 메뉴에서 패로 옮기세요)', false);
       Q.prizes.splice(a.idx, 1); Q.hand.push(iid); Q.pend = Math.max(0, Q.pend - 1);
       Q.lastTaken = Q.lastTaken && Q.lastTaken.turn === st.turn ? { turn: st.turn, n: Q.lastTaken.n + 1 } : { turn: st.turn, n: 1 };
       log(st, p, `${Q.name}: 프라이즈 1장 획득 (남은 ${Q.prizes.length}장)`);
@@ -1629,6 +1957,7 @@ function apply(st0, actor, a) {
     case 'note': { log(st, a.p, a.text.slice(0, 200), 'adj'); break; }
     default: return fail('알 수 없는 동작: ' + a.type, false);
   }
+  if (st.fx && !st.fx.snap && st.prompt && ['trainer', 'ability', 'stadiumUse', 'trig'].includes(a.type) && !a.dry) { const s0 = JSON.parse(JSON.stringify(st0)); s0.log = []; st.fx.snap = JSON.stringify(s0); }
   flushTrig(st);
   return { st };
 }
@@ -1701,7 +2030,7 @@ function aiHpLeft(st, s) { return maxHp(st, s) - s.dmg; }
 function aiBestAtk(st, att, def, extraN) {
   const c = topCard(st, att); let best = { d: 0, idx: -1 };
   (c.at || []).forEach((atk, i) => {
-    const ok = extraN ? (aiDeficit(st, att, atk[1]) <= extraN) : canPay(st, att, atk[1]);
+    const ok = extraN ? (aiDeficit(st, att, atk[1]) <= extraN) : canPay(st, att, atk[1], atk);
     if (!ok) return;
     const d = def ? aiEstDmg(st, att, def, atk) : aiAtkBase(atk);
     if (d > best.d) best = { d, idx: i };
@@ -2552,13 +2881,14 @@ function help() {
   <li>기술 에너지 비용 확인, 약점(×2)·저항력(−30) 계산, 혼란 동전, 잠듦·마비 시 공격/후퇴 금지.</li>
   <li>포켓몬 체크: 독 10, 화상 20+동전, 잠듦 동전, 마비 회복. 기절 → 프라이즈(ex 2장, 메가진화 ex 3장), 새 배틀 포켓몬 선택, 승패 판정.</li></ul>
   <h4>카드 효과 자동 처리</h4><ul>
-  <li>카드 텍스트는 모두 한국어로 보여요. 기술·특성·트레이너스 효과의 약 90%가 자동으로 실행돼요. 예) 릴리에의 결심을 쓰면 패를 덱에 섞고 6장(프라이즈 6장이면 8장)을 알아서 뽑아요.</li>
+  <li>카드 텍스트는 모두 한국어로 보여요. 기술·특성·트레이너스·특수 에너지 효과의 97% 이상이 자동으로 실행돼요. 예) 릴리에의 결심을 쓰면 패를 덱에 섞고 6장(프라이즈 6장이면 8장)을 알아서 뽑아요.</li>
   <li>고를 것이 있으면 선택 창이 떠요: 덱에서 찾을 카드, 트래시할 카드, 대상 포켓몬(매트에서 빛나는 포켓몬을 누름), 데미지 카운터 분배, 동전 결과에 따른 분기 등.</li>
   <li>도구·특수 에너지·스타디움·특성의 상시 효과(HP 증가, 후퇴 감소, 데미지 증감, 반격 등)도 자동 적용돼요.</li>
   <li>카드 상세에 <span class="tag auto">자동</span> <span class="tag part">일부 수동</span> <span class="tag man">수동</span> 표시가 있어요. 수동 부분은 “직접 처리” 패널과 메뉴로 처리하세요.</li>
-  <li>진행 중인 효과는 “효과 중단”으로 멈출 수 있고, 되돌리기(↶)로 취소할 수 있어요.</li></ul>
+  <li>지금 쓸 수 없는 카드(트래시가 비었는데 밤의 들것, 벤치가 없는데 포켓몬 교체 등)는 “사용할 수 없어요” 알림이 뜨고 카드는 패에 그대로 남아요.</li>
+  <li>선택 중에 “사용 취소”를 누르면 카드가 패로 돌아가요 (동전을 던진 뒤에는 취소할 수 없어요).</li>
+  <li>상대 차례까지 이어지는 효과(다음 차례 끝에 기절·카운터, 서포트/스타디움/진화 잠금, 에너지 부착 금지 등)와 기절 시 효과(프라이즈 증감, 반격)도 자동이에요.</li></ul>
   <h4>수동 보정</h4><ul>
-  <li>규칙상 막히는 동작도 “그래도 진행”으로 강제할 수 있어요 (카드 효과로 예외가 생길 때).</li>
   <li>데미지 ±10/직접 입력, 최대 HP 보정, 특수상태, 벤치 크기(5/8), 카드 이동 어디로든 가능.</li></ul>
   <h4>AI와 연습</h4><ul>
   <li>난이도: <b>초급</b>(대체로 무작위) · <b>중급</b>(기본 전개·공격 규칙) · <b>상급</b>(수마다 시뮬레이션) · <b>최상급</b>(숨은 정보를 여러 번 가정하고 상대 반격까지 계산).</li>
@@ -2995,7 +3325,7 @@ function slotMenu(sid, x, y) {
   if (st.phase === 'setup' && !canSee(p)) return;
   const items = [{ h: `${esc(cname(c))} · HP ${Math.max(0, maxHp(st, s) - s.dmg)}/${maxHp(st, s)}` }];
   if (mine && f.where === 'active' && st.phase === 'play') {
-    (c.at || []).forEach((a, i) => { const okE = canPay(st, s, a[1]); items.push({ label: `⚔ ${costHTML(a[1])} ${esc(atkName(a))} <b style="margin-left:auto">${esc(a[2])}</b>${okE ? '' : ' <span class="mute">(에너지 부족)</span>'}`, cls: okE && st.cur === p && !st.flags.attacked ? 'pri' : '', fn: () => attackFlow(p, i) }); });
+    (c.at || []).forEach((a, i) => { const okE = canPay(st, s, a[1], a); items.push({ label: `⚔ ${costHTML(a[1])} ${esc(atkName(a))} <b style="margin-left:auto">${esc(a[2])}</b>${okE ? '' : ' <span class="mute">(에너지 부족)</span>'}`, cls: okE && st.cur === p && !st.flags.attacked ? 'pri' : '', fn: () => attackFlow(p, i) }); });
     items.push({ label: `🏃 후퇴 (비용 ${retreatCost(st, s)})`, fn: () => retreatFlow(p) });
   }
   if (mine && st.phase === 'play') (c.ab || []).forEach((a, i) => {
@@ -3122,7 +3452,7 @@ function run(a, actor, onErr) {
   return true;
 }
 function handleErr(r, a) {
-  if (r.force) modal({ title: '규칙상 할 수 없어요', html: `<p>${esc(r.err)}</p><p class="mute">카드 효과 등으로 예외가 생기는 경우에만 강제로 진행하세요.</p>`, buttons: [{ label: '취소', cls: 'pri' }, { label: '그래도 진행', fn: () => act(Object.assign({}, a, { force: true })) }] });
+  if (r.force) modal({ title: '사용할 수 없어요', html: `<p>${esc(r.err)}</p>`, buttons: [{ label: '확인', cls: 'pri' }] });
   else toast(esc(r.err), 'err');
 }
 function autoView() {
@@ -3258,6 +3588,7 @@ function syncPrompt() {
   openPromptModal(pr);
 }
 function answer(v, extra) { const pr = ST().prompt; if (!pr) return; App.prOpen = 0; App.psel = null; const m = $('#modal'); if (m && m.dataset.prompt) m.remove(); act(Object.assign({ type: 'answer', id: pr.id, v }, extra || {})); }
+function cancelLabel() { const f = ST().fx; return f && f.snap ? (f.kind === 'tr' ? '사용 취소 (패로 되돌리기)' : '사용 취소') : '효과 중단'; }
 function cancelFx() { App.prOpen = 0; App.psel = null; const m = $('#modal'); if (m && m.dataset.prompt) m.remove(); act({ type: 'cancelFx' }); }
 function canAssign(cids, slots) {
   if (!slots) return true;
@@ -3272,7 +3603,7 @@ function openPromptModal(pr) {
   App.prOpen = pr.id;
   const head = prOwnerLabel(pr);
   const fxTitle = st.fx ? esc(st.fx.title || '') : '';
-  const stop = { label: '효과 중단', cls: 'dang', fn: () => { cancelFx(); } };
+  const stop = { label: cancelLabel(), cls: 'dang', fn: () => { cancelFx(); } };
   let close;
   const opts = { sticky: true, onOpen: m => { m.dataset.prompt = pr.id; } };
   if (pr.kind === 'trig') {
@@ -3316,7 +3647,7 @@ function openPromptModal(pr) {
 function promptSlotBanner(pr) {
   const n = App.psel ? App.psel.sel.length : 0;
   const one = pr.max === 1 && pr.min === 1;
-  return `<div class="banner low"><b>${prOwnerLabel(pr)}${esc(pr.label)}</b><span class="mute">빛나는 포켓몬을 누르세요${one ? '' : ` · 선택 ${n}/${pr.min === pr.max ? pr.max : `${pr.min}~${pr.max}`}`}</span><div class="bb">${one ? '' : `<button class="pri sm" data-pr="ok">확인</button>`}${pr.min === 0 ? '<button class="sm" data-pr="none">고르지 않기</button>' : ''}<button class="sm dang" data-pr="stop">효과 중단</button></div></div>`;
+  return `<div class="banner low"><b>${prOwnerLabel(pr)}${esc(pr.label)}</b><span class="mute">빛나는 포켓몬을 누르세요${one ? '' : ` · 선택 ${n}/${pr.min === pr.max ? pr.max : `${pr.min}~${pr.max}`}`}</span><div class="bb">${one ? '' : `<button class="pri sm" data-pr="ok">확인</button>`}${pr.min === 0 ? '<button class="sm" data-pr="none">고르지 않기</button>' : ''}<button class="sm dang" data-pr="stop">${cancelLabel()}</button></div></div>`;
 }
 function promptSlotClick(sid) {
   const pr = ST().prompt; if (!pr || pr.kind !== 'slots' || !pr.options.includes(sid)) return false;
