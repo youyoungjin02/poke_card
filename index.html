@@ -536,6 +536,13 @@ details.orig{font-size:12px;color:var(--mute)}details.orig p{white-space:pre-wra
 .matbg.droppable i{box-shadow:0 0 0 5px rgba(20,12,4,.7),0 0 0 9px rgba(255,203,47,.8),0 0 60px rgba(255,203,47,.45),inset 0 0 80px rgba(0,0,0,.55)}
 #game.drag-tr .board::after{content:'여기에 놓아서 사용';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;font-family:var(--disp);font-size:clamp(20px,3vw,34px);color:rgba(255,255,255,.85);padding:10px 26px;border:3px dashed rgba(255,203,47,.85);border-radius:18px;background:rgba(0,0,0,.35);animation:fin .15s ease-out}
 .drophot{outline:3px dashed var(--acc);outline-offset:3px;border-radius:12px}
+/* 소리 */
+#sndbtn{position:fixed;right:12px;bottom:12px;z-index:50;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:20px;background:rgba(10,14,22,.8);border:2px solid rgba(255,255,255,.6)}
+#game:not(.hide) ~ #sndbtn{display:none}
+.sndset{display:flex;flex-direction:column;gap:14px}
+.sndset label{display:grid;grid-template-columns:90px 1fr 40px;align-items:center;gap:10px}
+.sndset label.chk{display:flex}
+.sndset input[type=range]{accent-color:var(--acc);width:100%}
 
 </style>
 </head>
@@ -1070,7 +1077,7 @@ function parseProg(fx) {
   return (PCACHE[fx] = r);
 }
 const isManualFx = fx => parseProg(fx).manual;
-const IMPL_PASSIVE = /^(hp|php|mhp|shp|hpPerOprz|hpPerE|ret|mret|aret|oret|sret|atk|patk|patkPer|matk|satk|def|pdef|mdef|sdef|hitback|hitdraw|hitpsn|hitbrn|sturdy|coinsurvive|prize|sprize|prov|onattach|bench8|noab|notools|nocond|risky|jungle|psnplus|weakP|doubleG|benchguard|benchimm|fastevo|fastevoSelf|eeveeex|firstatk|cost|selfnocond|noabRule|noabOA|noabBenchSt2|noabKO|ptype|pcostC|pignoreC|pignoreAll|palt|pnoatk|pret0|ret0hp30|gravity|oretF|matkD|oatk|mdefU|pimmGE|pcoinimm|pimmSE|mimmLowE|hitslp|hitdrawW|bomb|hitfan|hitbackE|hitdiscE|mhitback|noprizeEx|prize-1if|mprize-1D|prize\+1|kocnt6|kocoinko|komoveE|koflip|kohand|brnplus|slpheal|chkFroslass|chkBasic2|powerglass|tmEot|obenchBrn|obenchCnf|obenchCnt2|goodra|oitemlock|otoollock|ostadlock|anyAcelock|oablock|oevoCnt4|oattachCnt2|attachheal90|rotom2|nomovec|onoheal|wx3|pnofx|pnofx2|pnofxAb|mnofx|pignoreDfx|cage|keepcnf|scost|healx2)\b/;
+const IMPL_PASSIVE = /^(hp|php|mhp|shp|hpPerOprz|hpPerE|ret|mret|aret|oret|sret|atk|patk|patkPer|matk|satk|def|pdef|mdef|sdef|hitback|hitdraw|hitpsn|hitbrn|sturdy|coinsurvive|prize|sprize|prov|onattach|bench8|noab|notools|nocond|risky|jungle|psnplus|weakP|doubleG|benchguard|benchimm|fastevo|fastevoSelf|eeveeex|firstatk|cost|selfnocond|noabRule|noabOA|noabBenchSt2|noabKO|ptype|pcostC|pignoreC|pignoreAll|palt|pnoatk|pret0|ret0hp30|gravity|oretF|matkD|oatk|mdefU|pimmGE|pcoinimm|pimmSE|mimmLowE|hitslp|hitdrawW|bomb|hitfan|hitbackE|hitdiscE|mhitback|noprizeEx|prize-1if|mprize-1D|prize\+1|kocnt6|kocoinko|komoveE|koflip|kohand|brnplus|slpheal|chkFroslass|chkBasic2|powerglass|tmEot|obenchBrn|obenchCnf|obenchCnt2|goodra|oitemlock|otoollock|ostadlock|anyAcelock|oablock|oevoCnt4|oattachCnt2|attachheal90|rotom2|nomovec|onoheal|wx3|pnofx|pnofx2|pnofxAb|mnofx|pignoreDfx|cage|keepcnf|scost|healx2|twice)\b/;
 function passiveAuto(fx) { const l = passivesOf(fx); return l.length > 0 && l.every(x => IMPL_PASSIVE.test(x.key)); }
 
 /* ===== 효과 실행 ===== */
@@ -1876,6 +1883,13 @@ function onToBench(st, q, old, nw) {
     if (x.key === 'obenchCnt2') { old.dmg += 20; log(st, o, `${cname(topCard(st, src))}의 특성: ${cname(topCard(st, old))}에게 데미지 카운터 2개`); }
   }
 }
+ /* 축제 장단: 축제회장이 있으면 기술을 2번 */
+function twiceReady(st, p) {
+  const A = st.players[p].active; if (!A || !st.flags.attacked || (st.flags.atkN || 0) >= 2 || st.flags.atkSid !== A.sid) return false;
+  if (!st.stadium || card(st, st.stadium.iid).n !== 'Festival Grounds') return false;
+  return abPass(st, A).some(x => x.key === 'twice');
+}
+function canAttackAgain(st, p) { return twiceReady(st, p) && !st.fx && !!st.players[1 - p].active && !st.players[p].pend && !st.players[1 - p].pend; }
 const USELESS = '지금은 이 카드의 효과로 할 수 있는 것이 없어서 사용할 수 없어요.';
 function apply(st0, actor, a) {
   const st = JSON.parse(JSON.stringify(st0));
@@ -2116,12 +2130,17 @@ function apply(st0, actor, a) {
       const p = a.p; if (!mine(p)) return fail('권한 없음', false);
       const A = P(p).active; if (!A) return fail('배틀 포켓몬이 없습니다.', false);
       let srcCard = topCard(st, A);
-      if (a.from) { const fs = slotOf(st, a.from); if (fs) srcCard = topCard(st, fs); }
+      if (a.from) {
+        const fs = slotOf(st, a.from);
+        if (!fs || !P(p).bench.includes(fs) || !abPass(st, A).some(x => x.key === 'copybench')) return fail('벤치 포켓몬의 기술은 그 기술을 쓸 수 있게 하는 특성이 있을 때만 쓸 수 있어요.', false);
+        srcCard = topCard(st, fs);
+        if (/copyatk|millcopy/.test(fxOfAtk((srcCard.at || [])[a.idx] || ['', '', '']))) return fail('이 기술은 빌려 쓸 수 없어요.');
+      }
       const atk = (srcCard.at || [])[a.idx]; if (!atk) return fail('기술이 없습니다.', false);
       const fx = fxOfAtk(atk); const prog = parseProg(fx);
       if (!F) {
         if (st.phase !== 'play' || st.cur !== p) return fail('내 차례에만 공격할 수 있습니다.');
-        if (st.flags.attacked) return fail('이번 차례에 이미 공격했습니다.');
+        if (st.flags.attacked && !canAttackAgain(st, p)) return fail(twiceReady(st, p) && !P(1 - p).active ? '상대가 새 배틀 포켓몬을 낸 뒤에 다시 공격할 수 있어요.' : twiceReady(st, p) && P(p).pend > 0 ? '프라이즈를 먼저 가져간 뒤 다시 공격할 수 있어요.' : '이번 차례에 이미 공격했습니다.');
         const firstOk = prog.steps.some(s => s.op === 'firstok') || abPass(st, A).some(x => x.key === 'firstatk');
         if (st.turn === 1 && !firstOk) return fail('선공 플레이어는 첫 차례에 공격할 수 없습니다.');
         if (A.cond.slp || A.cond.par) return fail('잠듦/마비 상태에서는 공격할 수 없습니다.');
@@ -2133,8 +2152,9 @@ function apply(st0, actor, a) {
         if (!canPay(st, A, atk[1], atk)) return fail(`에너지가 부족합니다 (필요: ${atk[1].split('').map(x => TYPE_KO[x]).join(' ') || '없음'}).`);
         const r = reqsFail(st, p, fx, A.sid); if (r) return fail(r);
       }
-      st.flags.attacked = true; st.koByAtk = { p, sid: A.sid };
-      log(st, p, `⚔ ${cname(topCard(st, A))}의 [${atkName(atk)}]`, 'atk', { cid: st.cards[A.pk[A.pk.length - 1]], ai: a.idx, from: a.from || null });
+      if (st.flags.attacked) log(st, p, `🎉 ${cname(topCard(st, A))}: 특성 「축제 장단」 — 두 번째 공격!`, 'sys');
+      st.flags.attacked = true; st.flags.atkN = (st.flags.atkN || 0) + 1; st.flags.atkSid = A.sid; st.koByAtk = { p, sid: A.sid };
+      log(st, p, `⚔ ${cname(topCard(st, A))}의 [${atkName(atk)}]${a.from && slotOf(st, a.from) ? ` (벤치 ${cname(topCard(st, slotOf(st, a.from)))}의 기술)` : ''}`, 'atk', { cid: a.from && slotOf(st, a.from) ? st.cards[slotOf(st, a.from).pk.slice(-1)[0]] : st.cards[A.pk[A.pk.length - 1]], ai: a.idx, from: a.from || null });
       if (A.cond.cnf) {
         const h = flip(); log(st, p, `😵 혼란 — 동전 ${h ? '앞면, 공격 가능' : '뒷면, 공격 실패 + 자신에게 데미지 30'}`, 'coin', { r: h ? 'H' : 'T' });
         if (!h) { A.dmg += (A.cond.cnfX || 3) * 10; st.koByAtk = null; checkKO(st); break; }
@@ -2617,6 +2637,7 @@ function aiCandidates(st, p) {
     }
   }
   if (P.active) (topCard(st, P.active).at || []).forEach((atk, k) => add({ type: 'attack', p, idx: k }));
+  if (P.active && abPass(st, P.active).some(x => x.key === 'copybench')) for (const b of P.bench) (topCard(st, b).at || []).forEach((atk, k) => add({ type: 'attack', p, idx: k, from: b.sid }));
   add({ type: 'endTurn' });
   // 유효성 검사
   const ok = [];
@@ -2777,7 +2798,7 @@ function aiRollout(st, p, limit) {
   while (n++ < (limit || 30) && st.phase === 'play' && st.cur === p) {
     st = aiSettle(st);
     if (st.phase !== 'play' || st.cur !== p) break;
-    if (st.flags.attacked) { st = aiTry(st, p, { type: 'endTurn' }) || st; break; }
+    if (st.flags.attacked && !canAttackAgain(st, p)) { st = aiTry(st, p, { type: 'endTurn' }) || st; break; }
     const cands = aiCandidates(st, p).filter(x => { const k = JSON.stringify(x.a); return (sig[k] || 0) < 2; });
     if (!cands.length) break;
     const x = aiHeuristic(st, p, cands); sig[JSON.stringify(x.a)] = (sig[JSON.stringify(x.a)] || 0) + 1;
@@ -2887,7 +2908,7 @@ function aiAction(st, p, lvl) {
     if (!P.active && P.bench.length) return { type: 'promote', sid: lvl <= 1 ? aiPick(P.bench).sid : aiBestPromote(st, p) };
     if (st.cur !== p) return null;
     if (O.pend > 0 || (!O.active && O.bench.length)) return null; // 상대가 프라이즈/새 포켓몬을 낼 때까지 대기
-    if (st.flags.attacked) return { type: 'endTurn' };
+    if (st.flags.attacked && !canAttackAgain(st, p)) return { type: 'endTurn' };
     // 한 차례에 너무 많은 행동 방지
     const k = st.turn + ':' + p; AI.cache[k] = (AI.cache[k] || 0) + 1;
     if (AI.cache[k] > 60) return { type: 'endTurn' };
@@ -2924,7 +2945,7 @@ const App = {
 const saveSettings = () => LS.set('ptcgp-settings', App.settings);
 
 function toast(html, kind = '', ms = 3200) {
-  const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html;
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html; if (kind === 'err' && typeof sfx === 'function') sfx('error', { gap: .2 });
   $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms);
   while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
 }
@@ -3092,7 +3113,7 @@ async function copyText(t) {
 
 /* ===== 화면 전환 ===== */
 function show(name) {
-  App.screen = name; closeMenu();
+  App.screen = name; closeMenu(); if (typeof sndScreen === 'function') sndScreen(name);
   for (const s of ['home', 'builder', 'game']) $('#' + s).classList.toggle('hide', s !== name);
   if (name === 'home') renderHome();
   if (name === 'builder') renderBuilder();
@@ -3180,6 +3201,7 @@ function help() {
   <li>대전 시작 전 [대전 준비] 화면에서 덱과 슬리브·덱 케이스·코인·플레이 매트를 골라요. 슬리브와 덱 케이스는 덱마다, 코인과 매트는 전체에 저장돼요.</li>
   <li>덱 빌더에서 카드 아래의 등급 칩(C·U·R·RR·AR·SR·SAR·UR 등)을 눌러 원하는 일러스트로 넣을 수 있어요. 덱 목록의 등급 표시를 누르면 이미 넣은 카드의 등급을 바꿔요.</li>
   <li>등급이 달라도 같은 카드라서 기술·특성·효과·HP·약점은 모두 같아요. 같은 이름 4장 제한은 등급을 합쳐서 세요.</li>
+  <li>🔊 버튼이나 메뉴 ☰ → 소리 설정에서 배경 음악과 효과음 크기를 조절하거나 끌 수 있어요. 화면을 한 번 누르면 소리가 나기 시작해요.</li>
   <li>연출(대전 시작·종료, 덱 섞기, 드로우, 트레이너스 사용, 진화, 에너지, 공격·타격, 데미지 카운터, 트래시, 차례 배너, 동전 등)은 메뉴 ☰에서 간단히로 바꿀 수 있어요.</li></ul>
   <h4>자동으로 처리되는 기본 룰</h4><ul>
   <li>동전 던지기로 선후공, 7장 드로우, 기본 포켓몬이 없으면 자동 멀리건(상대는 추가 드로우 버튼), 프라이즈 6장.</li>
@@ -3445,12 +3467,14 @@ function renderBar() {
       <button id="g-side" aria-label="게임 기록" title="게임 기록·채팅">📜</button>
       <button id="g-coin" aria-label="동전 던지기" title="동전 던지기">🪙</button>
       <button id="g-undo" aria-label="되돌리기" title="되돌리기">↶</button>
+      <button id="g-snd" aria-label="소리 설정" title="소리 설정">${sndVol().mute ? '🔇' : '🔊'}</button>
       ${isSolo() ? `<button id="g-view" aria-label="시점 전환" title="시점 전환: ${esc(P[App.view].name)}">⇅</button>` : ''}
       ${App.mode === 'host' || App.mode === 'guest' ? `<span class="net ${Net.conn && Net.conn.open ? 'on' : ''}" title="${Net.conn && Net.conn.open ? '연결됨' : '연결 끊김'}"></span>` : ''}
     </div>`;
   $('#g-menu').onclick = e => gameMenu(e);
   $('#g-coin').onclick = e => openMenu(e.clientX + 10, e.clientY - 40, [{ h: '동전 던지기' }, { row: [1, 2, 3, 4, 5].map(n => ({ label: n + '번', fn: () => act({ type: 'coin', p: viewerP(), n }) })) }, { label: '앞면이 나올 때까지 (최대 10)', fn: () => act({ type: 'coin', p: viewerP(), n: 10 }) }]);
   $('#g-undo').onclick = undo;
+  $('#g-snd').onclick = () => { sndUnlock(); soundSettings(); };
   if ($('#g-view')) $('#g-view').onclick = () => { App.view = 1 - App.view; App.settings.autoView = false; saveSettings(); renderGame(); toast('시점 자동 전환을 껐어요 (메뉴에서 다시 켤 수 있어요)'); };
   $('#g-side').onclick = () => { const s = $('#side'); s.classList.toggle('open'); App.settings.logOpen = s.classList.contains('open'); saveSettings(); };
   $('#side').classList.toggle('open', !!App.settings.logOpen);
@@ -3492,6 +3516,7 @@ function gameMenu(e) {
     isSolo() ? { label: `👁 상대 패 보기: ${s.showOpp ? '켜짐' : '꺼짐'}`, fn: () => { s.showOpp = !s.showOpp; saveSettings(); renderGame(); } } : null,
     isAI() ? { label: `👁 AI 패 보기(연습용): ${s.showAiHand ? '켜짐' : '꺼짐'}`, fn: () => { s.showAiHand = !s.showAiHand; saveSettings(); renderGame(); } } : null,
     isAI() ? { label: `⏱ AI 속도: ${AI_SPEED_KO[s.aiSpeed || 'normal']}`, fn: () => { const o = ['slow', 'normal', 'fast']; s.aiSpeed = o[(o.indexOf(s.aiSpeed || 'normal') + 1) % 3]; saveSettings(); toast('AI 속도: ' + AI_SPEED_KO[s.aiSpeed]); } } : null,
+    { label: '🔊 소리 설정', fn: soundSettings },
     { label: '❓ 사용법', fn: help },
     { hr: 1 },
     { label: '🏠 로비로 나가기', fn: () => ask('나가기', '게임을 끝내고 로비로 갈까요?', '나가기', () => { aiStop(); Net.close(); App.st = null; show('home'); }, 'dang') }
@@ -3579,6 +3604,7 @@ function bannerHTML() {
     if (Q.pend > 0) return `<div class="banner low"><b>${esc(Q.name)}: 프라이즈 ${Q.pend}장을 가져가세요</b><span class="mute">빛나는 프라이즈 카드를 누르세요</span><div class="bb"><button data-bn="prizeRand:${p}">무작위로 가져오기</button></div></div>`;
     if (!Q.active && Q.bench.length) return `<div class="banner low"><b>${esc(Q.name)}: 배틀필드로 낼 포켓몬을 벤치에서 고르세요</b><div class="bb"><button class="pri" data-bn="promote:${p}">고르기</button></div></div>`;
   }
+  if (st.flags.attacked && canAct(st.cur) && canAttackAgain(st, st.cur)) return `<div class="banner low"><b>🎉 축제 장단 — 한 번 더 공격할 수 있어요</b><span class="mute">축제회장이 나와 있어 이 포켓몬은 기술을 2번 쓸 수 있어요</span><div class="bb"><button class="pri" data-bn="again">기술 고르기</button><button data-bn="end">턴 종료</button></div></div>`;
   if (st.flags.attacked && canAct(st.cur)) return `<div class="banner low"><b>공격 완료</b><span class="mute">기술 효과를 처리한 뒤 [턴 종료]를 누르세요</span><div class="bb"><button class="pri" data-bn="end">턴 종료</button></div></div>`;
   return '';
 }
@@ -3591,6 +3617,7 @@ function bindBanner() {
     else if (k === 'rematch') rematch();
     else if (k === 'home') { aiStop(); Net.close(); App.st = null; show('home'); }
     else if (k === 'end') act({ type: 'endTurn' });
+    else if (k === 'again') { const A = st.players[st.cur].active; if (A) { const e = $(`#mat .slot[data-sid="${A.sid}"]`), r = e ? e.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2 }; slotMenu(A.sid, r.left + 20, r.top + 20); } }
     else if (k === 'pickcancel') { App.pick = null; renderGame(); }
     else if (k === 'prizeRand') act({ type: 'takePrize', p: +v, idx: Math.floor(Math.random() * st.players[+v].prizes.length) });
     else if (k === 'promote') startPick(new Set(st.players[+v].bench.map(s => s.sid)), '배틀필드로 낼 포켓몬을 고르세요', sid => act({ type: 'promote', sid }));
@@ -3716,7 +3743,8 @@ function slotMenu(sid, x, y) {
   if (st.phase === 'setup' && !canSee(p)) return;
   const items = [{ h: `${esc(cname(c))} · HP ${Math.max(0, maxHp(st, s) - s.dmg)}/${maxHp(st, s)}` }];
   if (mine && f.where === 'active' && st.phase === 'play') {
-    (c.at || []).forEach((a, i) => { const okE = canPay(st, s, a[1], a); items.push({ label: `⚔ ${costHTML(a[1])} ${esc(atkName(a))} <b style="margin-left:auto">${esc(a[2])}</b>${okE ? '' : ' <span class="mute">(에너지 부족)</span>'}`, cls: okE && st.cur === p && !st.flags.attacked ? 'pri' : '', fn: () => attackFlow(p, i) }); });
+    (c.at || []).forEach((a, i) => { const okE = canPay(st, s, a[1], a); items.push({ label: `⚔ ${costHTML(a[1])} ${esc(atkName(a))} <b style="margin-left:auto">${esc(a[2])}</b>${okE ? '' : ' <span class="mute">(에너지 부족)</span>'}`, cls: okE && st.cur === p && (!st.flags.attacked || canAttackAgain(st, p)) ? 'pri' : '', fn: () => attackFlow(p, i) }); });
+    if (st.players[p].active === s && abPass(st, s).some(x => x.key === 'copybench')) for (const b of st.players[p].bench) (topCard(st, b).at || []).forEach((a, i) => { if (/copyatk|millcopy/.test(fxOfAtk(a))) return; const okE = canPay(st, s, a[1], a); items.push({ label: `⚔ ${costHTML(a[1])} ${esc(atkName(a))} <span class="mute">(벤치 ${esc(cname(topCard(st, b)))})</span> <b style="margin-left:auto">${esc(a[2])}</b>${okE ? '' : ' <span class="mute">(에너지 부족)</span>'}`, cls: okE && st.cur === p && (!st.flags.attacked || canAttackAgain(st, p)) ? 'pri' : '', fn: () => attackFlow(p, i, b.sid) }); });
     items.push({ label: `🏃 후퇴 (비용 ${retreatCost(st, s)})`, fn: () => retreatFlow(p) });
   }
   if (mine && st.phase === 'play') (c.ab || []).forEach((a, i) => {
@@ -3778,10 +3806,10 @@ function pileMenu(kind, p, x, y) {
     { label: `🪑 벤치 크기: ${P.benchMax === 5 ? '8로 늘리기' : '5로 되돌리기'}`, fn: () => act({ type: 'benchMax', p, n: P.benchMax === 5 ? 8 : 5 }) },
     { label: `👁 패 ${P.showHand ? '숨기기' : '상대에게 공개'}`, fn: () => act({ type: 'revealHand', p, on: !P.showHand }) }]);
 }
-function attackFlow(p, idx) {
-  const st = ST(), A = st.players[p].active, c = topCard(st, A), a = c.at[idx], D = st.players[1 - p].active;
+function attackFlow(p, idx, from) {
+  const st = ST(), A = st.players[p].active, fsl = from && findSlot(st, from), c = fsl ? topCard(st, fsl.slot) : topCard(st, A), a = c.at[idx], D = st.players[1 - p].active;
   const fx = fxOfAtk(a), prog = parseProg(fx);
-  if (!prog.manual) return act({ type: 'attack', p, idx });
+  if (!prog.manual || from) return act(from ? { type: 'attack', p, idx, from } : { type: 'attack', p, idx });
   const base = parseInt(a[2]) || 0;
   const dc = D && topCard(st, D);
   const preview = () => {
@@ -3824,7 +3852,7 @@ function rematch() {
   const decks = [0, 1].map(p => Object.keys(st.cards).filter(i => ownerOf(i) === p).map(i => st.cards[i]));
   App.st = newGame({ names, deckNames: dn, decks }); App.hist = []; App.lastLog = 0; App.effect = null; App.pick = null;
   if (isSolo()) App.view = 0;
-  App.histBy = []; AI.cache = {}; FX.prev = null; FX.hand = null;
+  App.histBy = []; AI.cache = {}; FX.prev = null; FX.hand = null; bgmStart('battle');
   closeModal(); Net.broadcast(); renderGame(); if (isAI()) aiTick();
 }
 
@@ -3912,7 +3940,7 @@ function dragStart(d) {
   const g = document.createElement('div'); g.className = 'ghost'; g.style.width = (r.width * 1.18) + 'px';
   g.appendChild(c); g.insertAdjacentHTML('beforeend', '<span class="glabel"></span>');
   document.body.appendChild(g); d.ghost = g; d.gx = r.left + r.width / 2; d.gy = r.top + r.height / 2; d.vx = 0;
-  d.el.classList.add('lifted'); closeMenu(); zoomHide();
+  d.el.classList.add('lifted'); closeMenu(); zoomHide(); sfx('pick');
   d.targets = dropTargets(d.iid); d.targets.forEach(([e]) => e.classList.add('droppable'));
   $('#game').classList.add('dragging', d.targets.some(t => t[0].classList.contains('matbg')) ? 'drag-tr' : 'drag-x');
   const loop = () => {
@@ -3960,7 +3988,7 @@ function bindGameInput() {
       const lab = dropLabelAt(d0.iid, t);
       const gr = d0.ghost.getBoundingClientRect();
       if (d && lab) {
-        FX.dropFrom = { iid: d0.iid, rect: gr, t: Date.now() };
+        FX.dropFrom = { iid: d0.iid, rect: gr, t: Date.now() }; sfx('place', { vol: .8 });
         d0.ghost.remove(); d0.el.classList.add('incoming');
         handleDrop(d0.iid, d.dataset.drop);
         const still = $(`#hand .hc[data-iid="${d0.iid}"]`); if (still && ST().players[ownerOf(d0.iid)].hand.includes(d0.iid)) { still.classList.remove('incoming'); FX.dropFrom = null; }
@@ -3968,7 +3996,7 @@ function bindGameInput() {
         // 놓을 수 없는 곳: 패로 부드럽게 돌아감
         const r = d0.el.getBoundingClientRect(), a = ctr(gr), b = ctr(r), gh = d0.ghost;
         const an = gh.animate([{ transform: gh.style.transform }, { transform: `translate(${b.x}px,${b.y}px) translate(-50%,-50%) rotate(0deg) scale(${r.width / gr.width})` }], { duration: 220, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
-        an.onfinish = () => gh.remove();
+        an.onfinish = () => gh.remove(); sfx('deny');
         if (t && t.closest('#mat') && !lab) toast('여기에는 놓을 수 없어요', 'err', 1600);
       }
     } else handMenu(d0.iid, e.clientX, e.clientY);
@@ -4387,7 +4415,8 @@ function flyCard(cid, from, to, o = {}) {
     { opacity: 1, transform: 'translate(0,0) scale(1) rotate(0deg)' },
     { opacity: 1, transform: `translate(${dx * .5}px,${dy * .5 - lift}px) scale(${(1 + s) / 2 * 1.08}) rotate(${rot}deg)`, offset: .5 },
     { opacity: o.fade ? 0 : 1, transform: `translate(${dx}px,${dy}px) scale(${s}) rotate(0deg)` }], { duration: dur, delay, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' });
-  an.onfinish = () => { e.remove(); o.land && o.land(); };
+  if (o.snd !== false) sfx(o.snd || 'swish', { delay: delay / 1000, gap: .045, vol: o.svol || .8, pitch: .9 + Math.random() * .25 });
+  an.onfinish = () => { e.remove(); if (o.lsnd !== false) sfx(o.lsnd || 'place', { vol: o.lvol || .55, gap: .04 }); o.land && o.land(); };
   return delay + dur;
 }
 function landPulse(el, cls = 'landed') { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 500); }
@@ -4401,6 +4430,7 @@ function floatText(rect, text, cls) {
 /* 데미지 카운터가 하나씩 쌓임 */
 function dropCounters(sid, d) {
   const r = slotRect(sid); if (!r) return; const n = Math.min(12, Math.round(d / 10));
+  for (let i = 0; i < n; i++) sfx('counter', { delay: (i * 40 + 300) * fxSpeed() / 1000, gap: 0, pitch: 1 + i * .03 });
   for (let i = 0; i < n; i++) {
     const big = d >= 100 && i < Math.floor(d / 100) && n > 4;
     const e = fxEl('dctr' + (big ? ' big' : ''), big ? '100' : '10', { left: (r.left + r.width * (.25 + Math.random() * .5)) + 'px', top: (r.top + r.height * (.3 + Math.random() * .35)) + 'px', animationDelay: (i * 40 * fxSpeed()) + 'ms', animationDuration: (520 * fxSpeed()) + 'ms' });
@@ -4412,6 +4442,7 @@ function dropCounters(sid, d) {
 function introSplash() {
   const st = ST(), me = viewerP(), op = 1 - me;
   const pc = p => `<div class="vs-p ${p === me ? 'me' : 'op'}">${caseHTML({ name: p === me ? st.players[p].deckName : '', cards: p === me ? deckCardsOf(st, p) : [] }, pSkin(p).case, 'mini', p !== me)}<b>${esc(st.players[p].name)}</b></div>`;
+  sfx('vs');
   const e = fxEl('intro', `${pc(op)}<div class="vs-x">VS</div>${pc(me)}<div class="vs-t">대전 시작!</div>`);
   if (e) later(1500, () => { e.classList.add('out'); later(350, () => e.remove()); });
   return 1350;
@@ -4420,6 +4451,7 @@ function endSplash() {
   const st = ST(), me = viewerP(), w = st.winner;
   const kind = w < 0 ? 'draw' : (isSolo() ? 'win' : w === me ? 'win' : 'lose');
   const title = w < 0 ? '무승부' : isSolo() ? `${st.players[w].name} 승리!` : w === me ? '승리!' : '패배';
+  bgmStop(); sfx(kind === 'lose' ? 'lose' : 'win');
   const e = fxEl('endfx ' + kind, `<div class="rays"></div><b>${esc(title)}</b><small>${esc(st.reason || '')}</small>${kind === 'win' ? Array.from({ length: 26 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * .6).toFixed(2)}s;--c:${['#ffcb2f', '#47a8ff', '#ff6a5a', '#63d46a', '#c27dff'][i % 5]};--r:${Math.round(Math.random() * 360)}deg"></i>`).join('') : ''}`);
   if (e) setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 400); }, 2600);
   return 900;
@@ -4428,6 +4460,7 @@ function turnBanner(l, prevCur) {
   const st = ST(), p = l.p, mine = canAct(p) && !isSolo();
   const txt = isSolo() ? `${st.players[p].name}의 차례` : mine ? '나의 차례' : '상대의 차례';
   const ended = prevCur != null && prevCur !== p ? `<em>${esc(isSolo() ? st.players[prevCur].name : canAct(prevCur) ? '나의' : '상대의')} 턴 종료</em>` : '';
+  sfx(p === viewerP() ? 'turnMe' : 'turnOp');
   const e = fxEl('tbanner ' + (p === viewerP() ? 'me' : 'op'), `<div>${ended}<small>${st.turn}턴</small><b>${esc(txt)}</b></div>`);
   if (e) later(1250, () => e.remove());
   const side = $(`#mat .ps[data-p="${p}"] .bench`); if (side) landPulse(side, 'turnglow');
@@ -4437,7 +4470,8 @@ function coinFlip(l) {
   const r = (l.r || 'H').slice(0, 10), id = pSkin(l.p >= 0 ? l.p : viewerP()).coin;
   const w = fxEl('coinfx', `<div class="crow">${r.split('').map(() => coinHTML(id)).join('')}</div><div class="cres">${r.length > 1 ? `앞면 ${r.split('').filter(x => x === 'H').length} / ${r.length}` : (r === 'H' ? '앞면!' : '뒷면')}</div><p>${esc(l.m.replace(/^🪙\s*/, ''))}</p>`);
   if (!w) return 0;
-  const sp = fxSpeed();
+  const sp = fxSpeed(); sfx('coinUp');
+  r.split('').forEach((x, i) => sfx(x === 'H' ? 'coinH' : 'coinT', { delay: (760 + i * 70) * sp / 1000, gap: 0 }));
   $$('.coin', w).forEach((c, i) => { const end = 360 * 4 + (r[i] === 'T' ? 180 : 0); c.animate([{ transform: 'translateY(0) rotateX(0deg) scale(.7)' }, { transform: `translateY(-90px) rotateX(${end / 2}deg) scale(1.1)`, offset: .45 }, { transform: `translateY(0) rotateX(${end}deg) scale(1)` }], { duration: 760 * sp, delay: i * 70 * sp, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }); });
   later(800 + r.length * 70, () => w.classList.add('done'));
   later(1700 + r.length * 70, () => w.remove());
@@ -4451,6 +4485,7 @@ function trainerPlay(cid, p, from, to, label, stadium) {
   const e = document.createElement('div'); e.className = 'tplay ' + (isSupporter(DB[cid]) ? 'sup' : stadium ? 'stad' : 'item');
   e.style.width = W + 'px'; e.style.left = (c.x - W / 2) + 'px'; e.style.top = (c.y - W * 1.397 / 2) + 'px';
   e.innerHTML = `${face(cid, '', 'style="--w:100%"')}<span>${esc(label)}</span>`; L.appendChild(e);
+  sfx(stadium ? 'stadium' : isSupporter(DB[cid]) ? 'supporter' : 'trainer'); if (to && !stadium) sfx('swish', { delay: .8 * fxSpeed(), gap: 0, vol: .6 });
   const a = ctr(src), s0 = Math.max(.2, src.width / W), sp = fxSpeed();
   const kf = [{ opacity: .9, transform: `translate(${a.x - c.x}px,${a.y - c.y}px) scale(${s0}) rotate(${p === viewerP() ? -6 : 6}deg)` }, { opacity: 1, transform: 'translate(0,0) scale(1.06) rotate(0deg)', offset: .3 }, { opacity: 1, transform: 'translate(0,0) scale(1)', offset: .72 }];
   if (to) { const b = ctr(to); kf.push({ opacity: .85, transform: `translate(${b.x - c.x}px,${b.y - c.y}px) scale(${Math.max(.2, to.width / W)}) rotate(${stadium ? -90 : 12}deg)` }); }
@@ -4464,6 +4499,7 @@ function abilityFx(l) {
   const c = DB[l.cid], col = TYPE_COLOR[((s && slotTypes(st, s)) || (c && c.t) || 'C')[0]] || '#fff';
   const ab = c && c.ab && c.ab[l.abi || 0];
   if (s) { const e = slotEl(s.sid); if (e) { e.style.setProperty('--fxc', col); landPulse(e, 'aura'); } }
+  sfx('ability', { pitch: TYPE_PITCH[((s && slotTypes(st, s)) || (c && c.t) || 'C')[0]] || 1 });
   matFlash(col, .5);
   const e = fxEl('abtag ' + (l.p === viewerP() ? 'me' : 'op'), `<small>특성</small><b>${esc(ab ? abName(ab) : '')}</b>`, { '--fxc': col });
   if (e) later(1100, () => e.remove());
@@ -4482,7 +4518,7 @@ function attackFx(l, hits, atkSid) {
   const col = TYPE_COLOR[((fs && slotTypes(st, fs.slot)) || (c && c.t) || 'C')[0]] || '#fff';
   const rib = fxEl('aribbon ' + (l.p === viewerP() ? 'me' : 'op'), `<b>${a ? esc(atkName(a)) : '공격'}</b>${a && a[2] ? `<em>${esc(a[2])}</em>` : ''}`, { '--fxc': col });
   if (rib) later(1100, () => rib.remove());
-  matFlash(col, 1);
+  matFlash(col, 1); sfx('charge');
   if (s0) { s0.style.setProperty('--fxc', col); pulseSlot(atkSid, l.p === viewerP() ? 'lunge-up' : 'lunge-down', 520); }
   const from = s0 ? s0.getBoundingClientRect() : null;
   let total = 0;
@@ -4490,8 +4526,8 @@ function attackFx(l, hits, atkSid) {
     total += h.d;
     later(170 + i * 60, () => {
       const to = slotRect(h.sid); if (!to) return;
-      if (from && h.p !== l.p) beam(from, to, col);
-      later(h.p !== l.p ? 190 : 60, () => { impact(to, col, h.d); dropCounters(h.sid, h.d); floatText(slotRect(h.sid) || to, `-${h.d}`, 'dmg'); pulseSlot(h.sid, 'hit', 480); });
+      if (from && h.p !== l.p) { beam(from, to, col); sfx('beam', { gap: .05, pitch: TYPE_PITCH[((fs && slotTypes(st, fs.slot)) || (c && c.t) || 'C')[0]] || 1 }); }
+      later(h.p !== l.p ? 190 : 60, () => { impact(to, col, h.d); sfx('impact', { dmg: h.d, gap: .05 }); dropCounters(h.sid, h.d); floatText(slotRect(h.sid) || to, `-${h.d}`, 'dmg'); pulseSlot(h.sid, 'hit', 480); });
     });
   });
   if (total >= 120) later(380, () => { const b = $('#tbl'); if (b) landPulse(b, total >= 200 ? 'shake2' : 'shake'); });
@@ -4508,22 +4544,22 @@ function impact(r, col, d) {
   if (e) later(560, () => e.remove());
 }
 function koGhost(rect, top) {
-  if (!rect) return; const e = fxEl('koghost', `${face(top, '', 'style="--w:100%"')}<b>기절!</b>`, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+  if (!rect) return; sfx('ko'); const e = fxEl('koghost', `${face(top, '', 'style="--w:100%"')}<b>기절!</b>`, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
   if (e) later(1300, () => e.remove());
 }
 function evolveFx(sid) {
-  const r = slotRect(sid); if (!r) return; pulseSlot(sid, 'evolve', 900);
+  const r = slotRect(sid); if (!r) return; pulseSlot(sid, 'evolve', 900); sfx('evolve');
   const c = ctr(r); const e = fxEl('evoburst', '<i></i><i></i>', { left: c.x + 'px', top: c.y + 'px', width: r.width * 2.2 + 'px', height: r.width * 2.2 + 'px' });
   if (e) later(800, () => e.remove()); floatText(r, '진화!', 'evo');
 }
 function energyFx(sid, cid) {
   const el = slotEl(sid); if (!el) return; const t = DB[cid] && isBasicEnergy(DB[cid]) ? DB[cid].t : 'S';
-  el.style.setProperty('--fxc', TYPE_COLOR[t] || '#ffe27a'); landPulse(el, 'energize');
+  el.style.setProperty('--fxc', TYPE_COLOR[t] || '#ffe27a'); landPulse(el, 'energize'); sfx('energy', { pitch: TYPE_PITCH[t] || 1 });
   const orbs = $$('.ens .ei', el); if (orbs.length) landPulse(orbs[orbs.length - 1], 'pop');
   const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) { const s = fxEl('spark', '', { left: (r.left + r.width * Math.random()) + 'px', top: (r.top + r.height * (.5 + Math.random() * .5)) + 'px', '--fxc': TYPE_COLOR[t] || '#ffe27a', animationDelay: (i * 30) + 'ms' }); if (s) later(700, () => s.remove()); }
 }
 function shuffleFx(p) {
-  const d = $(`#mat .ps[data-p="${p}"] .pl.deck`); if (!d) return; const r = d.getBoundingClientRect(), sl = pSkin(p).sleeve;
+  const d = $(`#mat .ps[data-p="${p}"] .pl.deck`); if (!d) return; const r = d.getBoundingClientRect(), sl = pSkin(p).sleeve; sfx('shuffle', { gap: .3 });
   const w = fxEl('shuf sl-' + sl, Array.from({ length: 8 }, (_, i) => `<div class="cd back" style="--i:${i};--s:${i % 2 ? 1 : -1}"></div>`).join(''), { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
   if (w) { $$('.cd', w).forEach(c => c.style.animationDuration = (620 * fxSpeed()) + 'ms'); later(760, () => w.remove()); }
 }
@@ -4549,7 +4585,7 @@ function fxAfter(fresh) {
       for (let p = 0; p < 2; p++) st.players[p].hand.forEach((iid, k) => {
         const dst = zoneRect(R, 'h' + p, iid, me), el = $(`#hand .hc[data-iid="${iid}"]`);
         if (el) { el.classList.add('incoming'); FX.inflight.add(iid); }
-        flyCard(st.cards[iid], R.zone['d' + p], dst, { face: p === me && canSee(p), sleeve: pSkin(p).sleeve, delay: 1250 + k * 70 + p * 30, dur: 360, land: () => { FX.inflight.delete(iid); const x = $(`#hand .hc[data-iid="${iid}"]`); if (x) { x.classList.remove('incoming'); landPulse(x, 'landed'); } } });
+        flyCard(st.cards[iid], R.zone['d' + p], dst, { face: p === me && canSee(p), sleeve: pSkin(p).sleeve, delay: 1250 + k * 70 + p * 30, dur: 360, snd: 'draw', lsnd: false, land: () => { FX.inflight.delete(iid); const x = $(`#hand .hc[data-iid="${iid}"]`); if (x) { x.classList.remove('incoming'); landPulse(x, 'landed'); } } });
       });
       shuffleFx(0); shuffleFx(1);
     }
@@ -4597,7 +4633,10 @@ function fxAfter(fresh) {
       if (z1[0] === 'S') { const sid = z1.slice(2), c = DB[cid]; if (c && isEnergy(c)) energyFx(sid, cid); else if (c && c.s === 'P' && prev.slots[sid] && now.slots[sid].pk > prev.slots[sid].pk) evolveFx(sid); else landPulse(slotEl(sid), 'landed'); }
       if (z1[0] === 'z') landPulse($(`#mat .ps[data-p="${z1[1]}"] .prz`));
     };
-    flyCard(cid, from, to, { face: showFace || dropped, sleeve: pSkin(isNaN(p1) ? me : p1).sleeve, delay: dropped ? 0 : delay, dur: dropped ? 240 : z1[0] === 'z' ? 300 : 400, rot: dropped ? 0 : undefined, land });
+    const isE = DB[cid] && isEnergy(DB[cid]) && z1[0] === 'S', isEvo = z1[0] === 'S' && DB[cid] && DB[cid].s === 'P' && prev.slots[z1.slice(2)];
+    const snd = dropped ? false : z0[0] === 'd' && z1[0] === 'h' ? 'draw' : z0[0] === 'z' ? 'draw' : 'swish';
+    const lsnd = z0[0] === 'z' && z1[0] === 'h' ? 'prize' : isE || isEvo ? false : z1[0] === 'h' ? false : 'place';
+    flyCard(cid, from, to, { face: showFace || dropped, sleeve: pSkin(isNaN(p1) ? me : p1).sleeve, delay: dropped ? 0 : delay, dur: dropped ? 240 : z1[0] === 'z' ? 300 : 400, rot: dropped ? 0 : undefined, land, snd, lsnd, lvol: z1[0] === 'x' ? .4 : z1[0] === 'z' ? .3 : .6, svol: z1[0] === 'z' ? .45 : .8 });
     n++;
   }
   // 덱 섞기 (덱 순서가 바뀜)
@@ -4613,8 +4652,8 @@ function fxAfter(fresh) {
     if (!b) { if (!moves.some(m => m[2] === 'S:' + sid)) pulseSlot(sid, 'enter', 600); continue; }
     if (a.pk > b.pk && !moves.some(m => m[2] === 'S:' + sid && DB[st.cards[m[0]]].s === 'P')) evolveFx(sid);
     if (a.dmg > b.dmg) hits.push({ sid, p: a.p, d: a.dmg - b.dmg });
-    else if (a.dmg < b.dmg) { floatText(slotRect(sid), `+${b.dmg - a.dmg}`, 'heal'); pulseSlot(sid, 'healed', 800); }
-    for (const k of a.cond) if (!b.cond.includes(k)) { const el = slotEl(sid); if (el) { landPulse(el, 'cflash-' + k); floatText(slotRect(sid), COND_KO[k], 'cond c-' + k); } }
+    else if (a.dmg < b.dmg) { floatText(slotRect(sid), `+${b.dmg - a.dmg}`, 'heal'); pulseSlot(sid, 'healed', 800); sfx('heal'); }
+    for (const k of a.cond) if (!b.cond.includes(k)) { const el = slotEl(sid); if (el) { sfx('status', { pitch: { psn: .9, brn: 1.2, slp: .7, par: 1.4, cnf: 1 }[k] || 1 }); landPulse(el, 'cflash-' + k); floatText(slotRect(sid), COND_KO[k], 'cond c-' + k); } }
   }
   for (const sid of koSids) if (R0.sid && R0.sid[sid] && fresh.some(l => /기절/.test(l.m))) later(atk ? 520 : 0, () => koGhost(R0.sid[sid], prev.slots[sid].top));
   // 로그 기반 연출
@@ -4638,6 +4677,181 @@ function zoomShow(cid, el) {
   z.classList.toggle('right', left); z.classList.add('on');
 }
 function zoomHide() { const z = $('#zoom'); if (z) z.classList.remove('on'); }
+/* ===== 소리: 배경 음악과 효과음 (모두 Web Audio로 직접 합성한 이 앱만의 소리) ===== */
+const SND = { ctx: null, master: null, bgm: null, sfx: null, noise: null, song: null, want: null, step: 0, next: 0, timer: null, last: {}, bgmOut: null };
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+function sndVol() { const s = App.settings; return { bgm: s.bgmVol == null ? .45 : s.bgmVol, sfx: s.sfxVol == null ? .8 : s.sfxVol, mute: !!s.mute }; }
+function sndApply() {
+  if (!SND.ctx) return; const v = sndVol(), t = SND.ctx.currentTime;
+  SND.master.gain.setTargetAtTime(v.mute ? 0 : 1, t, .03);
+  SND.bgm.gain.setTargetAtTime(v.bgm * .7, t, .05); SND.sfx.gain.setTargetAtTime(v.sfx * .9, t, .03);
+}
+function sndInit() {
+  if (SND.ctx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+  const c = SND.ctx = new AC();
+  const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(c.destination);
+  SND.master = c.createGain(); SND.master.connect(comp);
+  SND.bgm = c.createGain(); SND.bgm.connect(SND.master);
+  SND.sfx = c.createGain(); SND.sfx.connect(SND.master);
+  const len = c.sampleRate; const buf = c.createBuffer(1, len, c.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; SND.noise = buf;
+  sndApply(); return true;
+}
+function sndUnlock() {
+  if (!sndInit()) return;
+  if (SND.ctx.state === 'suspended') SND.ctx.resume();
+  if (SND.want && SND.song !== SND.want) bgmStart(SND.want);
+}
+addEventListener('pointerdown', sndUnlock, true); addEventListener('keydown', sndUnlock, true);
+document.addEventListener('visibilitychange', () => { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend(); else SND.ctx.resume(); });
+
+/* --- 악기 --- */
+function tone(dest, f, t, dur, o = {}) {
+  const c = SND.ctx, osc = c.createOscillator(), g = c.createGain();
+  osc.type = o.type || 'square'; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + (o.glide || dur));
+  if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vd || .006); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + .1); }
+  if (o.det) osc.detune.value = o.det;
+  const v = o.vol == null ? .2 : o.vol, a = o.a || .005, r = o.r == null ? .08 : o.r;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a);
+  if (o.sus != null) g.gain.setTargetAtTime(v * o.sus, t + a, dur * .3);
+  g.gain.setValueAtTime(o.sus != null ? v * o.sus : v, t + Math.max(a, dur - r)); g.gain.linearRampToValueAtTime(0, t + dur);
+  let n = osc; if (o.lp || o.hp) { const fl = c.createBiquadFilter(); fl.type = o.lp ? 'lowpass' : 'highpass'; fl.frequency.value = o.lp || o.hp; fl.Q.value = o.q || .7; osc.connect(fl); n = fl; }
+  n.connect(g); g.connect(dest); osc.start(t); osc.stop(t + dur + .05);
+}
+function noise(dest, t, dur, o = {}) {
+  const c = SND.ctx, s = c.createBufferSource(), g = c.createGain(), fl = c.createBiquadFilter();
+  s.buffer = SND.noise; s.loop = true; fl.type = o.type || 'bandpass'; fl.frequency.setValueAtTime(o.f || 2000, t); fl.Q.value = o.q || 1;
+  if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  const v = o.vol == null ? .2 : o.vol; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+}
+const kick = (d, t, v = .5) => tone(d, 150, t, .16, { type: 'sine', to: 42, glide: .12, vol: v, r: .05 });
+const snare = (d, t, v = .22) => { noise(d, t, .14, { f: 1800, q: .6, vol: v }); tone(d, 190, t, .08, { type: 'triangle', vol: v * .6 }); };
+const hat = (d, t, v = .06) => noise(d, t, .04, { type: 'highpass', f: 7500, vol: v });
+
+/* --- 배경 음악 (직접 작곡) --- */
+// 한 마디 = 16칸(16분음표). 멜로디는 8분음표 8칸: 숫자=MIDI, '-'=이어짐, '.'=쉼
+const SONGS = {
+  title: { bpm: 126, chords: [[48, 64, 67, 72], [43, 62, 67, 71], [45, 64, 69, 72], [41, 65, 69, 72], [48, 64, 67, 72], [43, 62, 67, 71], [41, 65, 69, 72], [43, 62, 67, 71]],
+    lead: ['76 76 79 - 84 - 83 81', '79 - - - 74 - 76 77', '76 - 72 - 81 - 79 76', '77 - - - 72 74 76 77', '79 - 84 - 83 - 81 79', '83 - 79 - 74 - 79 83', '84 - 81 - 77 - 81 84', '86 - 83 - 79 - . .'],
+    drums: 'k.h.s.h.k.k.s.hh', lv: .9 },
+  battle: { bpm: 112, chords: [[45, 60, 64, 69], [41, 60, 65, 69], [48, 64, 67, 72], [43, 62, 67, 71], [45, 60, 64, 69], [41, 60, 65, 69], [43, 62, 67, 71], [40, 59, 64, 68]],
+    lead: ['69 - 72 - 76 - 74 72', '74 - - - 72 - 69 .', '. . . . . . . .', '. . . . 71 72 74 76', '81 - 79 - 76 - 74 76', '77 - 76 - 74 - 72 .', '74 - 76 - 77 - 79 -', '80 - 76 - 71 - 68 -'],
+    drums: 'k.h.s.hkk.h.s.hh', lv: .75 }
+};
+function bgmStart(name) {
+  SND.want = name;
+  if (!SND.ctx || SND.ctx.state !== 'running') return;
+  if (SND.song === name && SND.timer) return;
+  bgmStop(true);
+  SND.song = name; SND.step = 0; SND.next = SND.ctx.currentTime + .08;
+  SND.bgmOut = SND.ctx.createGain(); SND.bgmOut.gain.value = 0; SND.bgmOut.connect(SND.bgm);
+  SND.bgmOut.gain.linearRampToValueAtTime(1, SND.ctx.currentTime + 1.2);
+  SND.timer = setInterval(bgmTick, 25); bgmTick();
+}
+function bgmStop(fast) {
+  if (SND.timer) clearInterval(SND.timer); SND.timer = null; SND.song = null;
+  if (SND.bgmOut && SND.ctx) { const g = SND.bgmOut, t = SND.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + (fast ? .25 : .9)); setTimeout(() => g.disconnect(), 1200); }
+  SND.bgmOut = null;
+}
+function bgmTick(until) {
+  const S = SONGS[SND.song]; if (!S || !SND.ctx) return;
+  const sp = 60 / S.bpm / 4, d = SND.bgmOut;
+  while (SND.next < (until != null ? until : SND.ctx.currentTime + .15)) {
+    const t = SND.next, st = SND.step % 128, bar = Math.floor(st / 16), k = st % 16, ch = S.chords[bar];
+    // 베이스 (8분음표 옥타브 왕복)
+    if (k % 2 === 0) tone(d, midiHz(ch[0] + (k % 4 === 2 ? 12 : 0)), t, sp * 1.8, { type: 'triangle', vol: .22 * S.lv, r: .03 });
+    // 아르페지오
+    if (k % 2 === 1 || SND.song === 'title') tone(d, midiHz(ch[1 + (k >> 1) % 3] + 12), t, sp * .9, { type: 'square', vol: .028 * S.lv, lp: 2600, r: .04 });
+    // 패드 (마디 시작)
+    if (k === 0) for (const n of ch.slice(1)) tone(d, midiHz(n), t, sp * 15, { type: 'sawtooth', vol: .018 * S.lv, lp: 900, a: .3, r: .5, det: (Math.random() - .5) * 12 });
+    // 멜로디
+    if (k % 2 === 0) {
+      const L = S.lead[bar].split(' '), i = k >> 1, n = L[i];
+      if (n !== '-' && n !== '.') { let len = 1; while (L[i + len] === '-') len++; tone(d, midiHz(+n), t, sp * 2 * len * .95, { type: 'square', vol: .07 * S.lv, lp: 3200, a: .01, sus: .7, r: .06, vib: len > 1 ? 5.5 : 0 }); tone(d, midiHz(+n) * 1.004, t, sp * 2 * len * .95, { type: 'triangle', vol: .04 * S.lv, sus: .7 }); }
+    }
+    // 드럼
+    const dr = S.drums[k]; if (dr === 'k') kick(d, t, .32 * S.lv); if (dr === 's') snare(d, t, .1 * S.lv); if (dr === 'h' || k % 2 === 1) hat(d, t, (dr === 'h' ? .05 : .025) * S.lv);
+    SND.next += sp; SND.step++;
+  }
+}
+async function bgmRender(song, secs, sfxList) {
+  const keep = { ctx: SND.ctx, noise: SND.noise, out: SND.bgmOut, song: SND.song, step: SND.step, next: SND.next, sfx: SND.sfx, last: SND.last, timer: SND.timer };
+  const sr = 44100, off = new OfflineAudioContext(1, Math.ceil(sr * secs), sr);
+  SND.ctx = off; const buf = off.createBuffer(1, sr, sr), d = buf.getChannelData(0); for (let i = 0; i < sr; i++) d[i] = Math.random() * 2 - 1; SND.noise = buf;
+  const g = off.createGain(); g.gain.value = .7 * .45; g.connect(off.destination); SND.bgmOut = g;
+  if (song) { SND.song = song; SND.step = 0; SND.next = 0; bgmTick(secs - 1); }
+  if (sfxList) { const sg = off.createGain(); sg.gain.value = .9 * .8; sg.connect(off.destination); SND.sfx = sg; SND.last = {}; Object.defineProperty(off, 'state', { get: () => 'running' }); for (const [n, at, o] of sfxList) sfx(n, Object.assign({ delay: at, gap: 0 }, o || {})); }
+  const out = await off.startRendering();
+  Object.assign(SND, { ctx: keep.ctx, noise: keep.noise, bgmOut: keep.out, song: keep.song, step: keep.step, next: keep.next, sfx: keep.sfx, last: keep.last });
+  return out.getChannelData(0);
+}
+function sndScreen(name) { bgmStart(name === 'game' ? 'battle' : 'title'); }
+
+/* --- 효과음 --- */
+function sfx(name, o = {}) {
+  if (!SND.ctx || SND.ctx.state !== 'running' || sndVol().mute) return;
+  const now = SND.ctx.currentTime, gap = o.gap == null ? .03 : o.gap;
+  if (SND.last[name] && now - SND.last[name] < gap) return; SND.last[name] = now;
+  const d = SND.sfx, t = now + (o.delay || 0), v = o.vol == null ? 1 : o.vol, p = o.pitch || 1;
+  switch (name) {
+    case 'ui': tone(d, 1350, t, .035, { type: 'square', vol: .05 * v, lp: 4000 }); break;
+    case 'pick': noise(d, t, .09, { f: 900, to: 2800, q: 1.2, vol: .22 * v }); tone(d, 520, t, .05, { type: 'sine', to: 780, vol: .08 * v }); break;
+    case 'swish': noise(d, t, .13, { f: 3400 * p, to: 900 * p, q: 1.4, vol: .28 * v }); break;
+    case 'draw': noise(d, t, .1, { f: 4200, to: 1500, q: 1.6, vol: .2 * v }); break;
+    case 'place': noise(d, t, .07, { type: 'lowpass', f: 600, vol: .5 * v }); tone(d, 180, t, .06, { type: 'sine', to: 90, vol: .2 * v }); noise(d, t, .02, { f: 3500, q: 2, vol: .08 * v }); break;
+    case 'shuffle': for (let i = 0; i < 11; i++) noise(d, t + i * .032 + Math.random() * .008, .03, { f: 2600 + Math.random() * 1500, q: 2, vol: .12 * v }); noise(d, t + .38, .09, { type: 'lowpass', f: 700, vol: .25 * v }); break;
+    case 'coinUp': for (let i = 0; i < 9; i++) tone(d, 2300 + (i % 2) * 400, t + i * .06, .05, { type: 'sine', vol: .05 * v * (1 - i / 12) }); break;
+    case 'coinH': tone(d, 2637, t, .5, { type: 'sine', vol: .12 * v, r: .4 }); tone(d, 3951, t, .35, { type: 'sine', vol: .06 * v, r: .3 }); tone(d, 1319, t + .06, .3, { type: 'triangle', vol: .07 * v }); tone(d, 1760, t + .14, .3, { type: 'triangle', vol: .07 * v }); break;
+    case 'coinT': tone(d, 1900, t, .3, { type: 'sine', vol: .1 * v, r: .25 }); tone(d, 523, t + .05, .25, { type: 'triangle', vol: .06 * v, to: 392 }); break;
+    case 'trainer': noise(d, t, .18, { f: 1200, to: 4200, q: 1, vol: .2 * v }); tone(d, 1319, t + .08, .18, { type: 'triangle', vol: .09 * v }); tone(d, 1976, t + .15, .28, { type: 'triangle', vol: .08 * v }); break;
+    case 'supporter': noise(d, t, .2, { f: 900, to: 3800, q: .9, vol: .22 * v }); [784, 988, 1175, 1568].forEach((f, i) => tone(d, f, t + .07 + i * .045, .32, { type: 'triangle', vol: .07 * v })); break;
+    case 'stadium': noise(d, t, .5, { type: 'lowpass', f: 300, to: 2500, vol: .25 * v }); [523, 659, 784, 1047].forEach(f => tone(d, f, t + .1, .9, { type: 'sawtooth', vol: .035 * v, lp: 1800, a: .05, r: .5 })); break;
+    case 'ability': [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(d, f * p, t + i * .04, .22, { type: 'sine', vol: .07 * v })); noise(d, t, .3, { type: 'highpass', f: 6000, vol: .05 * v }); break;
+    case 'energy': [0, 4, 7, 12].forEach((s, i) => tone(d, 660 * p * Math.pow(2, s / 12), t + i * .035, .12, { type: 'square', vol: .05 * v, lp: 3500 })); noise(d, t + .05, .2, { type: 'highpass', f: 5000, vol: .07 * v }); break;
+    case 'evolve': tone(d, 260, t, .55, { type: 'sine', to: 1300, glide: .5, vol: .14 * v }); noise(d, t, .55, { type: 'highpass', f: 4000, to: 9000, vol: .06 * v }); [1047, 1319, 1568].forEach(f => tone(d, f, t + .5, .55, { type: 'triangle', vol: .08 * v, r: .4 })); break;
+    case 'charge': noise(d, t, .28, { f: 400, to: 2600, q: 1.5, vol: .25 * v }); tone(d, 110, t, .25, { type: 'sawtooth', to: 330, vol: .05 * v, lp: 900 }); break;
+    case 'beam': tone(d, 1700 * p, t, .22, { type: 'sawtooth', to: 260, vol: .07 * v, lp: 5000 }); noise(d, t, .2, { f: 2500, to: 600, q: 2, vol: .12 * v }); break;
+    case 'impact': { const s = Math.min(1.4, .6 + (o.dmg || 60) / 220); kick(d, t, .55 * v * s); noise(d, t, .35 * s, { type: 'lowpass', f: 1800, to: 200, vol: .45 * v * s }); noise(d, t, .12, { f: 3000, q: .8, vol: .18 * v }); if (s > 1.2) tone(d, 55, t, .5, { type: 'sine', vol: .3 * v }); break; }
+    case 'counter': tone(d, (1250 + Math.random() * 300) * p, t, .07, { type: 'sine', vol: .07 * v }); tone(d, 2600, t, .03, { type: 'square', vol: .012 * v, lp: 5000 }); break;
+    case 'dmgnum': tone(d, 330, t, .12, { type: 'square', to: 160, vol: .06 * v, lp: 1500 }); break;
+    case 'heal': [784, 988, 1319].forEach((f, i) => tone(d, f, t + i * .07, .35, { type: 'sine', vol: .08 * v, r: .3 })); break;
+    case 'status': tone(d, 440 * p, t, .4, { type: 'triangle', vib: 9, vd: .035, vol: .09 * v, to: 330 * p }); break;
+    case 'ko': tone(d, 620, t, .55, { type: 'sawtooth', to: 70, glide: .5, vol: .09 * v, lp: 1600 }); kick(d, t + .45, .5 * v); noise(d, t + .45, .3, { type: 'lowpass', f: 900, vol: .3 * v }); break;
+    case 'turnMe': [659, 880, 1319].forEach((f, i) => tone(d, f, t + i * .07, .3, { type: 'triangle', vol: .09 * v })); noise(d, t, .25, { f: 2000, to: 5000, vol: .07 * v }); break;
+    case 'turnOp': [988, 784, 587].forEach((f, i) => tone(d, f, t + i * .07, .3, { type: 'triangle', vol: .08 * v })); noise(d, t, .25, { f: 4000, to: 1500, vol: .07 * v }); break;
+    case 'prize': tone(d, 1568, t, .18, { type: 'square', vol: .05 * v, lp: 4000 }); tone(d, 2093, t + .08, .3, { type: 'square', vol: .05 * v, lp: 4000 }); tone(d, 3136, t + .08, .3, { type: 'sine', vol: .04 * v }); break;
+    case 'vs': noise(d, t, .45, { type: 'lowpass', f: 200, to: 3000, vol: .3 * v }); kick(d, t + .3, .6 * v); noise(d, t + .3, .4, { type: 'lowpass', f: 2200, to: 300, vol: .35 * v }); [392, 523, 659, 784].forEach(f => tone(d, f, t + .32, .8, { type: 'sawtooth', vol: .04 * v, lp: 2200, r: .5 })); break;
+    case 'win': [[523, 0], [659, .12], [784, .24], [1047, .36], [988, .6], [1047, .72]].forEach(([f, s], i) => tone(d, f, t + s, i === 5 ? 1.2 : .2, { type: 'square', vol: .08 * v, lp: 3500, vib: i === 5 ? 6 : 0 })); [262, 330, 392].forEach(f => tone(d, f, t + .72, 1.2, { type: 'sawtooth', vol: .04 * v, lp: 1500 })); kick(d, t + .72, .4 * v); break;
+    case 'lose': [[659, 0], [622, .25], [587, .5], [554, .75]].forEach(([f, s], i) => tone(d, f, t + s, i === 3 ? 1.1 : .26, { type: 'triangle', vol: .1 * v, vib: i === 3 ? 5 : 0 })); tone(d, 139, t + .75, 1.2, { type: 'sawtooth', vol: .04 * v, lp: 600 }); break;
+    case 'error': tone(d, 196, t, .09, { type: 'square', vol: .06 * v, lp: 1200 }); tone(d, 165, t + .1, .12, { type: 'square', vol: .06 * v, lp: 1200 }); break;
+    case 'deny': tone(d, 300, t, .12, { type: 'triangle', to: 200, vol: .08 * v }); break;
+  }
+}
+const TYPE_PITCH = { G: .9, R: 1.12, W: 1, L: 1.25, P: 1.06, F: .8, D: .75, M: 1.18, N: .95, C: 1, Y: 1.33, S: 1.1 };
+
+/* 소리 설정 창 */
+function soundSettings() {
+  const s = App.settings, v = sndVol();
+  modal({ title: '🔊 소리 설정', html: `<div class="sndset">
+      <label>배경 음악 <input type="range" id="sv-b" min="0" max="1" step="0.05" value="${v.bgm}"><span id="sv-bv">${Math.round(v.bgm * 100)}</span></label>
+      <label>효과음 <input type="range" id="sv-s" min="0" max="1" step="0.05" value="${v.sfx}"><span id="sv-sv">${Math.round(v.sfx * 100)}</span></label>
+      <label class="chk"><input type="checkbox" id="sv-m" ${v.mute ? 'checked' : ''}> 모든 소리 끄기</label>
+      <p class="mute" style="font-size:13px;margin:0">배경 음악과 효과음은 모두 이 앱에서 직접 만든 소리예요. 브라우저 정책상 화면을 한 번 누른 뒤부터 소리가 나요.</p></div>`,
+    buttons: [{ label: '효과음 듣기', fn: () => { sndUnlock(); sfx('supporter'); setTimeout(() => sfx('impact', { dmg: 120 }), 350); return false; } }, { label: '닫기', cls: 'pri' }],
+    onOpen: () => {
+      const up = () => { s.bgmVol = +$('#sv-b').value; s.sfxVol = +$('#sv-s').value; s.mute = $('#sv-m').checked; $('#sv-bv').textContent = Math.round(s.bgmVol * 100); $('#sv-sv').textContent = Math.round(s.sfxVol * 100); saveSettings(); sndApply(); updSndBtn(); };
+      $('#sv-b').oninput = up; $('#sv-s').oninput = up; $('#sv-m').onchange = up; $('#sv-s').onchange = () => sfx('energy');
+    } });
+}
+function updSndBtn() { const g = $('#g-snd'); if (g) g.textContent = sndVol().mute ? '🔇' : '🔊'; const b = $('#sndbtn'); if (b) { b.textContent = sndVol().mute ? '🔇' : '🔊'; b.setAttribute('aria-label', sndVol().mute ? '소리 꺼짐' : '소리 설정'); } }
+(function () {
+  const b = document.createElement('button'); b.id = 'sndbtn'; b.title = '소리 설정'; b.onclick = () => { sndUnlock(); soundSettings(); };
+  document.body.appendChild(b); updSndBtn();
+  // 모든 버튼 누름 소리
+  document.addEventListener('click', e => { if (e.target.closest('button,.chip,[data-sw],[data-dk]')) sfx('ui'); }, true);
+})();
 /* ===== 온라인 1:1 (PeerJS · 서버 비용 없는 P2P) ===== */
 const Net = {
   peer: null, conn: null, deck: null, code: '',
