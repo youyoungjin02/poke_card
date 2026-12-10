@@ -31,7 +31,7 @@ input,select,textarea{background:#0d1a24;border:1px solid var(--line);border-rad
 h1,h2,h3{font-family:var(--disp);font-weight:400;margin:0;line-height:1.1}
 a{color:var(--acc)}
 .mute{color:var(--mute)}.hide{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.fxoff #game *,body.fxoff #game *::before,body.fxoff #game *::after{animation:none!important}
 
 /* ---- 카드 ---- */
 .cd{position:relative;width:var(--w,var(--cw));aspect-ratio:63/88;border-radius:5.5%/4%;overflow:hidden;container-type:inline-size;flex:none;background:#ddd;box-shadow:0 2px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none}
@@ -232,8 +232,6 @@ a{color:var(--acc)}
 .hand .hc:first-of-type{margin-left:0}
 .hand .hc:hover{transform:translateY(calc(var(--handv) - var(--hw)*1.397 - 14px)) scale(1.04);z-index:10;box-shadow:0 0 0 2px #fff,0 14px 30px rgba(0,0,0,.6)}
 .hand .hl{position:absolute;left:66px;bottom:calc(var(--handv) + 4px);font-size:12px;color:#f3e2c8;background:rgba(0,0,0,.45);border-radius:999px;padding:1px 10px;pointer-events:none}
-.ghost{position:fixed;z-index:95;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg);opacity:.95;box-shadow:0 18px 40px rgba(0,0,0,.6)}
-.drophot{outline:3px dashed var(--acc)!important;outline-offset:3px;border-radius:12px}
 /* 안내 배너 */
 .banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:rgba(9,16,24,.94);border:1px solid var(--acc);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;max-width:min(560px,90%);box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .banner .bb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -519,6 +517,25 @@ details.orig{font-size:12px;color:var(--mute)}details.orig p{white-space:pre-wra
 .pgrid .pcl{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mute);margin-top:4px}
 .mydeck{display:flex;gap:12px;align-items:center;cursor:pointer;padding:6px;border-radius:12px;background:rgba(0,0,0,.2)}
 .mydeck>div:last-child{display:flex;flex-direction:column;gap:2px}.mydeck span{font-size:12px}
+/* 카드 잡기 · 끌기 · 놓기 */
+.hand .hc.held{transform:translateY(calc(var(--handv) - var(--hw)*1.397 - 14px)) scale(1.06)!important;z-index:12}
+.hand .hc.lifted{opacity:.18!important;transform:translateY(calc(var(--handv) - var(--hw)*1.397 - 4px)) scale(.94)!important;transition:opacity .1s}
+#game.dragging .hand .hc:not(.lifted):hover{transform:translateY(var(--y,0)) rotate(var(--r,0))}
+.ghost{position:fixed;left:0;top:0;z-index:95;margin:0;pointer-events:none;transform-origin:50% 50%;will-change:transform}
+.ghost>.cd{box-shadow:0 0 0 2px #fff,0 30px 50px rgba(0,0,0,.6),0 0 30px rgba(255,255,255,.25)}
+.ghost img{pointer-events:none}
+.glabel{position:absolute;left:50%;bottom:-14px;transform:translate(-50%,100%) scale(.8);opacity:0;white-space:nowrap;background:var(--acc);color:var(--acc-ink);font-family:var(--disp);font-size:18px;padding:3px 14px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.5);transition:opacity .12s,transform .15s cubic-bezier(.3,1.6,.5,1);z-index:3}
+.glabel.on{opacity:1;transform:translate(-50%,100%) scale(1)}
+#game.dragging .board .slot,#game.dragging .bench,#game.dragging .act,#game.dragging .stad{transition:filter .15s,transform .15s}
+#game.dragging .board .slot:not(.droppable){filter:brightness(.62) saturate(.7)}
+.slot.droppable>.cd{box-shadow:0 0 0 3px rgba(255,203,47,.9),0 0 22px rgba(255,203,47,.55);animation:dp 1s ease-in-out infinite alternate}
+@keyframes dp{to{box-shadow:0 0 0 3px rgba(255,203,47,.45),0 0 10px rgba(255,203,47,.25)}}
+.bench.droppable,.act.droppable,.stad.droppable{outline:3px dashed rgba(255,203,47,.85);outline-offset:4px;border-radius:12px}
+.slot.drophot>.cd{transform:scale(1.1)!important;box-shadow:0 0 0 4px #fff,0 0 34px rgba(255,255,255,.75)!important;animation:none}
+.bench.drophot,.act.drophot,.stad.drophot{outline-color:#fff;outline-style:solid;box-shadow:0 0 30px rgba(255,255,255,.35)}
+.matbg.droppable i{box-shadow:0 0 0 5px rgba(20,12,4,.7),0 0 0 9px rgba(255,203,47,.8),0 0 60px rgba(255,203,47,.45),inset 0 0 80px rgba(0,0,0,.55)}
+#game.drag-tr .board::after{content:'여기에 놓아서 사용';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;font-family:var(--disp);font-size:clamp(20px,3vw,34px);color:rgba(255,255,255,.85);padding:10px 26px;border:3px dashed rgba(255,203,47,.85);border-radius:18px;background:rgba(0,0,0,.35);animation:fin .15s ease-out}
+.drophot{outline:3px dashed var(--acc);outline-offset:3px;border-radius:12px}
 
 </style>
 </head>
@@ -2969,6 +2986,7 @@ function stageLabel(c) {
 const eIcon = t => `<span class="ei t-${t}" title="${TYPE_KO[t] || ''}">${(TYPE_KO[t] || '?')[0]}</span>`;
 const costHTML = s => `<span class="cost">${(s || '').split('').map(eIcon).join('') || '<span class="mute">–</span>'}</span>`;
 const frameOf = c => c.s === 'P' ? 'fr-' + ((c.t || 'C')[0]) : c.s === 'E' ? (isBasicEnergy(c) ? 'fr-' + (c.t || 'C') : 'fr-sp') : 'fr-' + (isSupporter(c) ? 'sup' : isStadium(c) ? 'stad' : isTool(c) ? 'tool' : 'item');
+window.IMGALT = {}; window.IMGBAD = new Set();
 function face(cid, extra = '', attrs = '') {
   const c = DB[cid]; if (!c) return `<div class="cd back ${extra}" ${attrs}></div>`;
   let body;
@@ -2981,7 +2999,8 @@ function face(cid, extra = '', attrs = '') {
   } else {
     body = `<div class="h"><b>${esc(cname(c))}</b></div><div class="st">${stageLabel(c)}</div><div class="tx">${esc(koOfCard(c).slice(0, 140))}</div>`;
   }
-  const img = App.settings.img && App.imgOK !== false && c.g ? `<img src="${imgURL(c)}" alt="" loading="lazy" decoding="async" draggable="false"${c.g2 ? ` data-alt="${imgURL({ g: c.g2 })}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()"` : ' onerror="this.remove()"'}>` : '';
+  let src = c.g ? imgURL(c) : ''; if (IMGALT[src]) src = IMGALT[src];
+  const img = App.settings.img && App.imgOK !== false && src && !IMGBAD.has(src) ? `<img src="${src}" alt="" decoding="async" draggable="false"${c.g2 && src === imgURL(c) ? ` data-alt="${imgURL({ g: c.g2 })}" onerror="if(this.dataset.alt){IMGALT[this.getAttribute('src')]=this.dataset.alt;this.src=this.dataset.alt;this.dataset.alt=''}else{IMGBAD.add(this.getAttribute('src'));this.remove()}"` : ` onerror="IMGBAD.add(this.getAttribute('src'));this.remove()"`}>` : '';
   return `<div class="cd ${frameOf(c)} ${FOIL.has(c.ra) ? 'foil' : ''} ${extra}" data-cid="${esc(cid)}" ${attrs}><div class="cf">${body}</div>${img}</div>`;
 }
 const FOIL = new Set(['AR', 'SR', 'SAR', 'UR', 'MUR', 'ACE', 'S', 'SSR', 'BWR', 'MA', 'FR', 'PCR', 'RR']);
@@ -3011,7 +3030,7 @@ function showDetail(cid) {
   if (innerWidth >= 1100 && App.screen === 'game') { $('#detail').innerHTML = detailHTML(cid); return; }
   modal({ title: '카드 보기', wide: true, html: detailHTML(cid, true), buttons: [{ label: '닫기' }] });
 }
-document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.alt) t.remove(); }, true);
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.alt) { IMGBAD.add(t.getAttribute('src')); t.remove(); } }, true);
 (function probe() {
   const im = new Image();
   im.onload = () => { App.imgOK = true; };
@@ -3155,7 +3174,7 @@ function help() {
   <li><b>카드를 탭/클릭</b>하면 할 수 있는 동작 메뉴가 열려요. 포켓몬을 누르면 기술·특성·후퇴·데미지·특수상태·에너지 관리가 있어요.</li>
   <li><b>덱</b>을 누르면 드로우, 덱 검색, 위에서 N장 보기, 섞기, “패를 덱에 섞고 N장 뽑기” 같은 서포트 처리 도우미가 있어요. <b>트래시·로스트존</b>을 누르면 내용을 보고 카드를 꺼낼 수 있어요.</li>
   <li>카드 위에 마우스를 올리면 크게 보여요. 왼쪽 버튼 줄의 📜에서 게임 기록·채팅·카드 전체 텍스트를 볼 수 있어요.</li>
-  <li>패는 화면 아래에 걸쳐 있어요. 마우스를 올리면 카드가 올라오고, 끌어서 매트에 놓거나 눌러서 메뉴를 열어요.</li>
+  <li>패는 화면 아래에 걸쳐 있어요. 카드를 잡으면 들어 올려지고, 끌고 가면 놓을 수 있는 곳(진화할 포켓몬, 에너지·도구를 붙일 포켓몬, 벤치, 매트 가운데의 트레이너스 사용 자리)이 빛나요. 놓을 곳 위에서는 "진화", "에너지 붙이기" 같은 안내가 뜨고, 놓으면 그 자리로 들어가요. 놓을 수 없는 곳에 놓으면 패로 돌아와요. 짧게 누르면 메뉴가 열려요.</li>
   <li>오른쪽 가운데의 [턴 종료]로 차례를 넘겨요. 되돌리기(↶)로 실수를 취소할 수 있어요. 온라인에서는 방장 쪽 기록을 기준으로 되돌립니다.</li></ul>
   <h4>스킨과 등급</h4><ul>
   <li>대전 시작 전 [대전 준비] 화면에서 덱과 슬리브·덱 케이스·코인·플레이 매트를 골라요. 슬리브와 덱 케이스는 덱마다, 코인과 매트는 전체에 저장돼요.</li>
@@ -3378,13 +3397,39 @@ const isAI = () => App.mode === 'ai';
 const canSee = p => isSolo() ? (p === App.view || App.settings.showOpp) : (p === App.me || (isAI() && App.settings.showAiHand));
 function viewerP() { return isSolo() ? App.view : App.me; }
 
+/* ---- 화면을 통째로 다시 그리지 않고 바뀐 부분만 고침 (깜빡임·끊김 방지) ---- */
+const keyOf = n => n.nodeType === 1 ? (n.dataset.sid ? 's' + n.dataset.sid : n.dataset.iid ? 'i' + n.dataset.iid : n.dataset.prize ? 'p' + n.dataset.prize : n.dataset.pile ? 'l' + n.dataset.pile : n.dataset.p != null && n.classList.contains('ps') ? 'ps' + n.dataset.p : null) : null;
+function morphNode(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || keyOf(a) !== keyOf(b) || (a.nodeName === 'IMG' && a.getAttribute('src') !== b.getAttribute('src'))) { a.replaceWith(b); return b; }
+  if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return a; }
+  if (a.nodeType !== 1) return a;
+  for (const at of Array.from(a.attributes)) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of Array.from(b.attributes)) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  if (a.nodeName !== 'IMG' && a.nodeName !== 'svg') morphKids(a, b);
+  return a;
+}
+function morphKids(a, b) {
+  const old = Array.from(a.childNodes).filter(n => !(n.nodeType === 1 && n.dataset.fx)), neu = Array.from(b.childNodes);
+  const keyed = new Map(); for (const n of old) { const k = keyOf(n); if (k) keyed.set(k, n); }
+  const used = new Set(), res = []; let i = 0;
+  for (const nb of neu) {
+    const k = keyOf(nb); let na = null;
+    if (k) { na = keyed.get(k) || null; if (na && used.has(na)) na = null; }
+    else { while (i < old.length && (keyOf(old[i]) || used.has(old[i]))) i++; if (i < old.length && old[i].nodeName === nb.nodeName) na = old[i++]; }
+    if (na) { used.add(na); res.push(morphNode(na, nb)); } else res.push(nb);
+  }
+  for (const n of old) if (!used.has(n) && n.parentNode === a) n.remove();
+  let ref = a.firstChild;
+  for (const n of res) { while (ref && ref.nodeType === 1 && ref.dataset.fx) ref = ref.nextSibling; if (n !== ref) a.insertBefore(n, ref); else ref = ref.nextSibling; }
+}
+function patchHTML(el, html) { const t = document.createElement(el.nodeName); t.innerHTML = html; morphKids(el, t); }
 function renderGame() {
   const st = ST(); if (!st || App.screen !== 'game') return;
   const me = viewerP(), op = 1 - me;
   fxBefore();
   const tb = $('#tbl'); tb.className = 'table mt-' + skinOf('mat', pSkin(me).mat).id;
   renderBar();
-  $('#mat').innerHTML = `<div class="matbg"><i></i></div>` + sideHTML(op, true) + stadiumHTML() + sideHTML(me, false) + plateHTML(op, true) + plateHTML(me, false) + turnHTML() + bannerHTML() + effectHTML();
+  patchHTML($('#mat'), `<div class="matbg"><i></i></div>` + sideHTML(op, true) + stadiumHTML() + sideHTML(me, false) + plateHTML(op, true) + plateHTML(me, false) + turnHTML() + bannerHTML() + effectHTML());
   $('#effbox').innerHTML = '';
   renderHand(me);
   renderLog();
@@ -3567,7 +3612,7 @@ function renderHand(p) {
   h.style.setProperty('--ov', ov + 'px');
   h.className = 'hand sl-' + pSkin(p).sleeve;
   const mid = (n - 1) / 2;
-  h.innerHTML = `<span class="hl">${esc(P.name)} · 패 ${n}</span>` + (show ? P.hand.map((i, k) => face(st.cards[i], 'hc' + (FX.inflight.has(i) ? ' incoming' : ''), `data-iid="${i}" style="--r:${((k - mid) * Math.min(2.2, 16 / Math.max(n, 1))).toFixed(2)}deg;--y:${(Math.abs(k - mid) ** 1.6 * Math.min(1.6, 10 / Math.max(n, 1))).toFixed(1)}px"`)).join('') : P.hand.map(() => back('hc')).join(''));
+  patchHTML(h, `<span class="hl">${esc(P.name)} · 패 ${n}</span>` + (show ? P.hand.map((i, k) => face(st.cards[i], 'hc' + (FX.inflight.has(i) ? ' incoming' : ''), `data-iid="${i}" style="--r:${((k - mid) * Math.min(2.2, 16 / Math.max(n, 1))).toFixed(2)}deg;--y:${(Math.abs(k - mid) ** 1.6 * Math.min(1.6, 10 / Math.max(n, 1))).toFixed(1)}px"`)).join('') : P.hand.map(() => back('hc')).join('')));
 }
 function renderLog() {
   const st = ST(), L = $('#log');
@@ -3830,37 +3875,105 @@ function afterState() {
 
 /* ---- 입력: 클릭 & 드래그 ---- */
 let drag = null;
+/* 끌어 놓을 수 있는 곳과 안내 문구 */
+function dropTargets(iid) {
+  const st = ST(), c = card(st, iid), p = ownerOf(iid), P = st.players[p], out = [];
+  if (st.prompt || (st.phase === 'play' && st.cur !== p)) return out;
+  const sl = s => $(`#mat .slot[data-sid="${s.sid}"]`);
+  if (st.phase === 'setup' || st.phase === 'play') {
+    if (isPk(c) && isBasicPk(c)) { if (!P.active) out.push([$(`#mat .ps[data-p="${p}"] .act`), '배틀필드에 내기']); else if (P.bench.length < P.benchMax) out.push([$(`#mat .ps[data-p="${p}"] .bench`), '벤치에 내기']); }
+    if (st.phase === 'play') {
+      if (isPk(c) && !isBasicPk(c)) for (const s of allSlots(st, p)) { const t = topCard(st, s); if (c.f === t.n) out.push([sl(s), '진화']); else if (has(c, 'Stage 2') && isBasicPk(t) && P.hand.some(i => card(st, i).n === 'Rare Candy')) out.push([sl(s), '이상한사탕으로 진화']); }
+      if (isEnergy(c)) for (const s of allSlots(st, p)) out.push([sl(s), '에너지 붙이기']);
+      if (isTool(c)) for (const s of allSlots(st, p)) if (!s.tl.length) out.push([sl(s), '도구 붙이기']);
+      if (isStadium(c)) out.push([$('#mat .stad'), '스타디움 내기']);
+      else if (c.s === 'T' && !isTool(c)) out.push([$('#mat .matbg'), '놓아서 사용하기']);
+    }
+  }
+  return out.filter(x => x[0]);
+}
+function dropLabelAt(iid, el) {
+  if (!el) return '';
+  const d = el.closest('[data-drop]'), st = ST(), c = card(st, iid); if (!d) return '';
+  if (st.prompt || (st.phase === 'play' && st.cur !== ownerOf(iid)) || st.phase === 'toss' || st.phase === 'over') return '';
+  const [k, v] = d.dataset.drop.split(':');
+  if (k === 'discard') return '트래시';
+  if (k === 'deck') return '덱 위로';
+  if (k === 'slot') { const f = findSlot(st, v); if (!f || f.p !== ownerOf(iid)) return ''; const t = topCard(st, f.slot); if (isEnergy(c)) return '에너지 붙이기'; if (isTool(c)) return '도구 붙이기'; if (isPk(c)) return c.f === t.n ? '진화' : has(c, 'Stage 2') && isBasicPk(t) ? '이상한사탕으로 진화' : isBasicPk(c) ? '벤치에 내기' : ''; return c.s === 'T' ? '사용하기' : ''; }
+  if (k === 'active' || k === 'bench') return isPk(c) ? (k === 'active' && !ST().players[ownerOf(iid)].active ? '배틀필드에 내기' : '벤치에 내기') : c.s === 'T' && !isTool(c) ? '사용하기' : isEnergy(c) || isTool(c) ? '붙일 포켓몬 고르기' : '';
+  if (k === 'stadium') return isStadium(c) ? '스타디움 내기' : c.s === 'T' && !isTool(c) ? '사용하기' : '';
+  if (k === 'play') return isStadium(c) ? '스타디움 내기' : c.s === 'T' && !isTool(c) ? '사용하기' : isBasicPk(c) ? '내기' : '';
+  return '';
+}
+function dragStart(d) {
+  const r = d.el.getBoundingClientRect();
+  const c = d.el.cloneNode(true); c.className = 'cd ' + Array.from(d.el.classList).filter(x => /^(fr-|foil)/.test(x)).join(' ');
+  c.removeAttribute('style'); c.removeAttribute('data-iid'); c.style.setProperty('--w', '100%');
+  const g = document.createElement('div'); g.className = 'ghost'; g.style.width = (r.width * 1.18) + 'px';
+  g.appendChild(c); g.insertAdjacentHTML('beforeend', '<span class="glabel"></span>');
+  document.body.appendChild(g); d.ghost = g; d.gx = r.left + r.width / 2; d.gy = r.top + r.height / 2; d.vx = 0;
+  d.el.classList.add('lifted'); closeMenu(); zoomHide();
+  d.targets = dropTargets(d.iid); d.targets.forEach(([e]) => e.classList.add('droppable'));
+  $('#game').classList.add('dragging', d.targets.some(t => t[0].classList.contains('matbg')) ? 'drag-tr' : 'drag-x');
+  const loop = () => {
+    if (drag !== d) return;
+    const nx = d.gx + (d.px - d.gx) * .38, ny = d.gy + (d.py - d.gy) * .38; d.vx = d.vx * .7 + (nx - d.gx) * .3; d.gx = nx; d.gy = ny;
+    const tilt = Math.max(-16, Math.min(16, d.vx * 1.4));
+    g.style.transform = `translate(${nx}px,${ny}px) translate(-50%,-56%) rotate(${tilt}deg) scale(${d.hot ? .92 : 1})`;
+    d.raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function dragEnd(d) {
+  cancelAnimationFrame(d.raf);
+  $$('.droppable').forEach(x => x.classList.remove('droppable')); $$('.drophot').forEach(x => x.classList.remove('drophot'));
+  $('#game').classList.remove('dragging', 'drag-tr', 'drag-x');
+  if (d.el) d.el.classList.remove('lifted', 'held');
+}
 function bindGameInput() {
   const g = $('#game');
   g.addEventListener('pointerdown', e => {
     const hc = e.target.closest('.hand .hc[data-iid]');
     if (!hc || e.button > 0) return;
-    drag = { iid: hc.dataset.iid, x: e.clientX, y: e.clientY, el: hc, ghost: null, pid: e.pointerId };
+    drag = { iid: hc.dataset.iid, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, el: hc, ghost: null, pid: e.pointerId };
+    hc.classList.add('held');
   });
   addEventListener('pointermove', e => {
     if (!drag) return;
-    if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
-      drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('ghost'); drag.ghost.style.setProperty('--w', drag.el.getBoundingClientRect().width + 'px');
-      document.body.appendChild(drag.ghost); drag.el.style.opacity = .3; closeMenu();
-    }
+    drag.px = e.clientX; drag.py = e.clientY;
+    if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) dragStart(drag);
     if (drag.ghost) {
-      drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
       $$('.drophot').forEach(x => x.classList.remove('drophot'));
       const t = document.elementFromPoint(e.clientX, e.clientY); const d = t && t.closest('[data-drop]');
-      if (d) (d.classList.contains('slot') ? d.firstElementChild : d).classList.add('drophot');
+      const lab = dropLabelAt(drag.iid, t);
+      let hot = null;
+      if (d) { hot = d.classList.contains('slot') ? d : (d.id === 'mat' ? null : d); if (hot && lab) hot.classList.add('drophot'); }
+      drag.hot = !!(hot && lab);
+      const gl = $('.glabel', drag.ghost); gl.textContent = lab; gl.classList.toggle('on', !!lab);
     }
   });
   addEventListener('pointerup', e => {
     if (!drag) return;
-    const d0 = drag; drag = null;
-    $$('.drophot').forEach(x => x.classList.remove('drophot'));
+    const d0 = drag; drag = null; dragEnd(d0);
     if (d0.ghost) {
-      d0.ghost.remove(); d0.el.style.opacity = '';
       const t = document.elementFromPoint(e.clientX, e.clientY); const d = t && t.closest('[data-drop]');
-      if (d) handleDrop(d0.iid, d.dataset.drop); else if (t && t.closest('#mat')) handleDrop(d0.iid, 'play');
+      const lab = dropLabelAt(d0.iid, t);
+      const gr = d0.ghost.getBoundingClientRect();
+      if (d && lab) {
+        FX.dropFrom = { iid: d0.iid, rect: gr, t: Date.now() };
+        d0.ghost.remove(); d0.el.classList.add('incoming');
+        handleDrop(d0.iid, d.dataset.drop);
+        const still = $(`#hand .hc[data-iid="${d0.iid}"]`); if (still && ST().players[ownerOf(d0.iid)].hand.includes(d0.iid)) { still.classList.remove('incoming'); FX.dropFrom = null; }
+      } else {
+        // 놓을 수 없는 곳: 패로 부드럽게 돌아감
+        const r = d0.el.getBoundingClientRect(), a = ctr(gr), b = ctr(r), gh = d0.ghost;
+        const an = gh.animate([{ transform: gh.style.transform }, { transform: `translate(${b.x}px,${b.y}px) translate(-50%,-50%) rotate(0deg) scale(${r.width / gr.width})` }], { duration: 220, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
+        an.onfinish = () => gh.remove();
+        if (t && t.closest('#mat') && !lab) toast('여기에는 놓을 수 없어요', 'err', 1600);
+      }
     } else handMenu(d0.iid, e.clientX, e.clientY);
   });
-  addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag.el.style.opacity = ''; drag = null; } });
+  addEventListener('pointercancel', () => { if (drag) { dragEnd(drag); if (drag.ghost) drag.ghost.remove(); drag = null; } });
   $('#mat').addEventListener('click', e => {
     const st = ST(); if (!st) return;
     const slot = e.target.closest('[data-sid]');
@@ -4211,7 +4324,7 @@ function openPrep(o) {
 /* ===== 연출 (애니메이션) — 모두 짧고 빠르게 ===== */
 const FX = { q: [], busy: false, prev: null, hand: null, skip: false, inflight: new Set(), R: null, overShown: false };
 const TYPE_COLOR = { G: '#63d46a', R: '#ff6a3a', W: '#47a8ff', L: '#ffd84a', P: '#c27dff', F: '#e0894a', D: '#8f74ff', M: '#b9c6d2', N: '#e3b94a', C: '#f0efe6', Y: '#ff9fd2' };
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduceMotion = () => false; /* 기기의 '동작 줄이기'와 무관하게 앱 설정(☰ → 연출)으로만 끔 */
 const fxSpeed = () => (isAI() && App.settings.aiSpeed === 'fast') ? .55 : isAI() && App.settings.aiSpeed === 'slow' ? 1.25 : 1;
 const fxOn = () => !reduceMotion() && !App.settings.fxOff;
 const fxLayer = () => $('#fxl');
@@ -4359,7 +4472,7 @@ function abilityFx(l) {
 /* 전장(매트)이 기술·특성의 타입 색으로 물듦 */
 function matFlash(col, strength = 1) {
   const m = $('#mat .matbg'); if (!m) return;
-  const e = document.createElement('b'); e.className = 'mflash'; e.style.setProperty('--fxc', col); e.style.opacity = strength;
+  const e = document.createElement('b'); e.className = 'mflash'; e.dataset.fx = '1'; e.style.setProperty('--fxc', col); e.style.opacity = strength;
   m.appendChild(e); later(900, () => e.remove());
 }
 /* 공격: 돌진 → 타입 색 탄환 → 착탄 폭발 → 카운터 쌓임 → 숫자 */
@@ -4454,6 +4567,8 @@ function fxAfter(fresh) {
   const atk = fresh.find(l => l.k === 'atk' && l.cid);
   const plays = fresh.filter(l => l.k === 'play' && l.cid && l.abi == null);
   const usedPlay = new Set();
+  const dropF = FX.dropFrom && Date.now() - FX.dropFrom.t < 4000 ? FX.dropFrom : null; FX.dropFrom = null;
+  const fromOf = (iid, z0) => dropF && dropF.iid === iid ? dropF.rect : zoneRect(R0, z0, iid, me);
   // 카드 이동 (드로우·프라이즈·트래시·에너지·진화·검색…)
   const moves = [];
   for (const iid in now.zm) { const z0 = prev.zm[iid], z1 = now.zm[iid]; if (z0 && z0 !== z1) moves.push([iid, z0, z1]); }
@@ -4464,10 +4579,11 @@ function fxAfter(fresh) {
     const cid = st.cards[iid];
     // 트레이너스 사용 연출
     const pl = (z0[0] === 'h') && (z1[0] === 'x' || z1 === 'st') && plays.find(l => l.cid === cid && !usedPlay.has(l) && l.p === +z0[1]);
-    if (pl) { usedPlay.add(pl); const from = zoneRect(R0, z0, iid, me), to = zoneRect(R1, z1, iid, me); const st0 = z1 === 'st'; fxQueue(() => { trainerPlay(cid, pl.p, from, to, pl.m, st0); if (st0) later(900, () => stadiumFx(cid)); return 620; }, 620); continue; }
+    if (pl) { usedPlay.add(pl); const from = fromOf(iid, z0), to = zoneRect(R1, z1, iid, me); const st0 = z1 === 'st'; const go = () => { trainerPlay(cid, pl.p, from, to, pl.m, st0); if (st0) later(900, () => stadiumFx(cid)); return 620; }; if (dropF && dropF.iid === iid) go(); else fxQueue(go, 620); continue; }
     if (z0[0] === 'S' && koSids.has(z0.slice(2)) && prev.slots[z0.slice(2)].top === cid) continue; // 기절한 포켓몬 본체는 따로
     if (n >= 16) continue;
-    const from = zoneRect(R0, z0, iid, me), to = zoneRect(R1, z1, iid, me); if (!from || !to) continue;
+    const from = fromOf(iid, z0), to = zoneRect(R1, z1, iid, me); if (!from || !to) continue;
+    const dropped = dropF && dropF.iid === iid;
     const key = z0[0] + z1[0]; per[key] = (per[key] || 0) + 1;
     const delay = (per[key] - 1) * (z1[0] === 'x' ? 45 : 75) + (z0[0] === 'z' && z1[0] === 'h' ? 120 : 0);
     const showFace = visibleZone(z1) && (z1[0] !== 'h' || canSee(+z1[1])) || (visibleZone(z0) && z1[0] !== 'd' && z1[0] !== 'z');
@@ -4481,7 +4597,7 @@ function fxAfter(fresh) {
       if (z1[0] === 'S') { const sid = z1.slice(2), c = DB[cid]; if (c && isEnergy(c)) energyFx(sid, cid); else if (c && c.s === 'P' && prev.slots[sid] && now.slots[sid].pk > prev.slots[sid].pk) evolveFx(sid); else landPulse(slotEl(sid), 'landed'); }
       if (z1[0] === 'z') landPulse($(`#mat .ps[data-p="${z1[1]}"] .prz`));
     };
-    flyCard(cid, from, to, { face: showFace, sleeve: pSkin(isNaN(p1) ? me : p1).sleeve, delay, dur: z1[0] === 'z' ? 300 : 400, land });
+    flyCard(cid, from, to, { face: showFace || dropped, sleeve: pSkin(isNaN(p1) ? me : p1).sleeve, delay: dropped ? 0 : delay, dur: dropped ? 240 : z1[0] === 'z' ? 300 : 400, rot: dropped ? 0 : undefined, land });
     n++;
   }
   // 덱 섞기 (덱 순서가 바뀜)
