@@ -34,7 +34,7 @@ a{color:var(--acc)}
 body.fxoff #game *,body.fxoff #game *::before,body.fxoff #game *::after{animation:none!important}
 
 /* ---- 카드 ---- */
-.cd{position:relative;width:var(--w,var(--cw));aspect-ratio:63/88;border-radius:5.5%/4%;overflow:hidden;container-type:inline-size;flex:none;background:#ddd;box-shadow:0 2px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none}
+.cd{position:relative;width:var(--w,var(--cw));aspect-ratio:63/88;border-radius:5.5%/4%;overflow:hidden;container-type:inline-size;flex:none;background:#ddd;box-shadow:0 2px 0 rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
 .cd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .cf{position:absolute;inset:3.5cqw;border-radius:4cqw;padding:5cqw;display:flex;flex-direction:column;gap:2cqw;font-size:8.6cqw;line-height:1.15;color:#1c1c1c;background:linear-gradient(170deg,#fbfaf4,#e9e6d8);overflow:hidden}
 .cf .h{display:flex;justify-content:space-between;align-items:baseline;gap:3cqw}
@@ -228,7 +228,7 @@ body.fxoff #game *,body.fxoff #game *::before,body.fxoff #game *::after{animatio
 .c-psn{background:#7b3fb5}.c-brn{background:#d9481c}.c-slp{background:#406a9f}.c-par{background:#b38f00}.c-cnf{background:#a03a7a}
 /* 패: 화면 아래에 걸친 카드 */
 .hand{position:absolute;left:0;right:0;bottom:0;height:var(--handv);z-index:30;display:flex;justify-content:center;align-items:flex-start;pointer-events:none}
-.hand .hc{--w:var(--hw);margin-left:var(--ov,0px);cursor:grab;pointer-events:auto;transform:translateY(var(--y,0)) rotate(var(--r,0));transform-origin:50% 140%;transition:transform .16s,box-shadow .16s;box-shadow:0 6px 16px rgba(0,0,0,.55)}
+.hand .hc{--w:var(--hw);margin-left:var(--ov,0px);cursor:grab;pointer-events:auto;touch-action:none;transform:translateY(var(--y,0)) rotate(var(--r,0));transform-origin:50% 140%;transition:transform .16s,box-shadow .16s;box-shadow:0 6px 16px rgba(0,0,0,.55)}
 .hand .hc:first-of-type{margin-left:0}
 .hand .hc:hover{transform:translateY(calc(var(--handv) - var(--hw)*1.397 - 14px)) scale(1.04);z-index:10;box-shadow:0 0 0 2px #fff,0 14px 30px rgba(0,0,0,.6)}
 .hand .hl{position:absolute;left:66px;bottom:calc(var(--handv) + 4px);font-size:12px;color:#f3e2c8;background:rgba(0,0,0,.45);border-radius:999px;padding:1px 10px;pointer-events:none}
@@ -543,6 +543,36 @@ details.orig{font-size:12px;color:var(--mute)}details.orig p{white-space:pre-wra
 .sndset label{display:grid;grid-template-columns:90px 1fr 40px;align-items:center;gap:10px}
 .sndset label.chk{display:flex}
 .sndset input[type=range]{accent-color:var(--acc);width:100%}
+/* 휴대폰 카드 시트 */
+#sheet{position:fixed;inset:0;z-index:84}
+#sheet .sh-back{position:absolute;inset:0;background:rgba(3,8,12,.55);opacity:0;transition:opacity .18s}
+#sheet.on .sh-back{opacity:1}
+#sheet .sh-panel{position:absolute;left:50%;bottom:0;width:min(560px,100%);max-height:min(92vh,92dvh);overflow:auto;overscroll-behavior:contain;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.2,.9,.3,1);background:#0f1d28;border:1px solid #2f4a60;border-bottom:0;border-radius:18px 18px 0 0;padding:6px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -14px 40px rgba(0,0,0,.6)}
+#sheet.on .sh-panel{transform:translate(-50%,0)}
+#sheet .sh-panel[style*=translateY]{transition:none;margin-left:0}
+.sh-grab{width:44px;height:5px;border-radius:3px;background:#3d566c;margin:4px auto 2px;flex:none}
+.sh-head{font-size:13px;color:var(--mute);text-align:center}
+.sh-top{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:10px;align-items:start}
+.sh-card .cd{--w:100%;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.sh-tx{max-height:min(44vh,360px);overflow:auto;overscroll-behavior:contain}
+.sh-tx .dc,.sh-tx details.orig{display:none}
+.sh-tx .dtx{font-size:13px}.sh-tx .dtx h3{font-size:20px}
+.sh-acts{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px}
+.sh-acts .mh{font-size:12px;color:var(--mute);padding:6px 4px 2px}
+.sh-acts button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;min-height:48px;padding:8px 12px;border-radius:10px;background:#16293a;border:1px solid #27445a;font-size:15px}
+.sh-acts button.pri{background:linear-gradient(180deg,#ffd75a,#ffcb2f);color:var(--acc-ink);border-color:transparent;font-weight:700}
+.sh-acts button.dang{color:#ff9e8f}
+.sh-acts .row{display:flex;gap:4px}.sh-acts .row button{justify-content:center}
+.sh-acts hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.sh-x{min-height:44px;flex:none}
+@media(max-width:380px){.sh-top{grid-template-columns:1fr}.sh-card{width:52%;margin:auto}}
+.sh-more{border-top:1px solid var(--line);padding-top:4px}
+.sh-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 6px;color:var(--mute);font-size:14px}
+.sh-more[open] summary{color:#dfe8ef}
+.sh-more>div,.sh-more>button{margin-top:4px}
+.sh-more button{display:flex;width:100%;text-align:left;gap:8px;align-items:center;min-height:46px;padding:8px 12px;border-radius:10px;background:#16293a;border:1px solid #27445a;font-size:15px}
+.sh-more .row{display:flex;gap:4px}.sh-more .row button{justify-content:center}
+.sh-more .mh{font-size:12px;color:var(--mute);padding:6px 4px 2px}
 
 </style>
 </head>
@@ -2970,6 +3000,7 @@ function askNum(title, msg, def, fn) {
 }
 /* 메뉴: items = [{h:'제목'} | {label, fn, cls, dis} | {row:[...]} | {hr:1}] */
 function openMenu(x, y, items) {
+  if (App.sheetCid) { const cid = App.sheetCid; App.sheetCid = null; return cardSheet(cid, items); }
   closeMenu();
   const m = document.createElement('div'); m.id = 'menu';
   const fns = [];
@@ -2983,6 +3014,37 @@ function openMenu(x, y, items) {
   setTimeout(() => document.addEventListener('pointerdown', menuAway, true), 0);
 }
 function menuAway(e) { if (!e.target.closest('#menu')) closeMenu(); }
+/* 휴대폰: 카드 보기와 할 수 있는 행동을 한 창(아래에서 올라오는 시트)에 */
+function cardSheet(cid, items) {
+  closeSheet(); closeMenu();
+  const fns = [], btn = it => { fns.push(it.fn); return `<button data-si="${fns.length - 1}" class="${it.cls || ''}" ${it.dis ? 'disabled' : ''}>${it.label}</button>`; };
+  const list = (items || []).filter(it => it && !(it.label && /카드 보기/.test(it.label)));
+  const head = list[0] && list[0].h ? list.shift().h : '';
+  const fmt = it => it.h ? `<div class="mh">${it.h}</div>` : it.hr ? '<hr>' : it.row ? `<div class="row">${it.row.map(btn).join('')}</div>` : btn(it);
+  // 자주 쓰는 행동은 위에, 직접 조정(데미지·상태·이동)은 접어 둠
+  const cut = list.findIndex(it => it.h || it.hr);
+  const main = cut < 0 ? list : list.slice(0, cut), more = cut < 0 ? [] : list.slice(cut);
+  while (more.length && more[more.length - 1].hr) more.pop();
+  const acts = main.map(fmt).join('') + (more.length ? `<details class="sh-more"${main.length ? '' : ' open'}><summary>직접 조정 · 이동</summary>${more.map(fmt).join('')}</details>` : '');
+  const el = document.createElement('div'); el.id = 'sheet';
+  el.innerHTML = `<div class="sh-back"></div><div class="sh-panel" role="dialog" aria-modal="true" aria-label="카드 보기">
+    <div class="sh-grab" aria-hidden="true"></div>
+    ${head ? `<div class="sh-head">${head}</div>` : ''}
+    <div class="sh-top"><div class="sh-card">${face(cid, '', 'style="--w:100%"').replace(imgURL(DB[cid]), imgURL(DB[cid], true))}</div><div class="sh-tx">${detailHTML(cid)}</div></div>
+    ${acts ? `<div class="sh-acts">${acts}</div>` : ''}
+    <button class="sh-x">닫기</button></div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  $$('[data-si]', el).forEach(b => b.onclick = e => { e.stopPropagation(); const f = fns[+b.dataset.si]; closeSheet(); f && f(); });
+  const t0 = Date.now(); $('.sh-back', el).onclick = () => { if (Date.now() - t0 > 450) closeSheet(); }; $('.sh-x', el).onclick = closeSheet;
+  // 아래로 쓸어내리면 닫힘
+  const pn = $('.sh-panel', el); let y0 = null;
+  pn.addEventListener('touchstart', e => { y0 = pn.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  pn.addEventListener('touchmove', e => { if (y0 != null) { const dy = e.touches[0].clientY - y0; if (dy > 0) pn.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+  pn.addEventListener('touchend', e => { if (y0 != null) { const dy = (e.changedTouches[0].clientY - y0); pn.style.transform = ''; if (dy > 90) closeSheet(); } y0 = null; });
+}
+function closeSheet() { const s = $('#sheet'); if (s) s.remove(); }
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 function closeMenu() { const m = $('#menu'); if (m) m.remove(); document.removeEventListener('pointerdown', menuAway, true); }
 
 /* ===== 카드 표시 ===== */
@@ -3047,8 +3109,10 @@ function detailHTML(cid, big) {
   return `<div class="dc">${face(cid)}</div>${h}`;
 }
 function koOf(name) { const l = BY_NAME[name]; const k = l && l.find(c => c.k); return k ? `${k.k}` : name; }
+const coarse = () => matchMedia('(pointer: coarse)').matches;
 function showDetail(cid) {
-  if (innerWidth >= 1100 && App.screen === 'game') { $('#detail').innerHTML = detailHTML(cid); return; }
+  if (App.screen === 'game' && innerWidth >= 1100 && !coarse()) { $('#detail').innerHTML = detailHTML(cid); return; }
+  if (App.screen === 'game') { App.sheetCid = cid; Promise.resolve().then(() => { if (App.sheetCid === cid) { App.sheetCid = null; cardSheet(cid); } }); return; }
   modal({ title: '카드 보기', wide: true, html: detailHTML(cid, true), buttons: [{ label: '닫기' }] });
 }
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.alt) { IMGBAD.add(t.getAttribute('src')); t.remove(); } }, true);
@@ -3201,6 +3265,7 @@ function help() {
   <li>대전 시작 전 [대전 준비] 화면에서 덱과 슬리브·덱 케이스·코인·플레이 매트를 골라요. 슬리브와 덱 케이스는 덱마다, 코인과 매트는 전체에 저장돼요.</li>
   <li>덱 빌더에서 카드 아래의 등급 칩(C·U·R·RR·AR·SR·SAR·UR 등)을 눌러 원하는 일러스트로 넣을 수 있어요. 덱 목록의 등급 표시를 누르면 이미 넣은 카드의 등급을 바꿔요.</li>
   <li>등급이 달라도 같은 카드라서 기술·특성·효과·HP·약점은 모두 같아요. 같은 이름 4장 제한은 등급을 합쳐서 세요.</li>
+  <li>휴대폰: 패 위에 손가락을 대고 옆으로 밀면 카드가 하나씩 들려요. 원하는 카드에서 위로 끌어올리면 그 카드를 잡아서 놓을 곳으로 옮길 수 있어요. 그냥 떼면 카드 보기와 할 수 있는 행동이 한 창에 함께 나와요. 필드의 카드도 같아요.</li>
   <li>🔊 버튼이나 메뉴 ☰ → 소리 설정에서 배경 음악과 효과음 크기를 조절하거나 끌 수 있어요. 화면을 한 번 누르면 소리가 나기 시작해요.</li>
   <li>연출(대전 시작·종료, 덱 섞기, 드로우, 트레이너스 사용, 진화, 에너지, 공격·타격, 데미지 카운터, 트래시, 차례 배너, 동전 등)은 메뉴 ☰에서 간단히로 바꿀 수 있어요.</li></ul>
   <h4>자동으로 처리되는 기본 룰</h4><ul>
@@ -3408,7 +3473,7 @@ function layout() {
   const set = (n, v) => r.setProperty(n, v + 'px');
   set('--cw', cw); set('--ch', cw * k); set('--bw', bw); set('--bh', bw * k); set('--dw', dw); set('--dh', dw * k); set('--pw', pw); set('--hw', hw);
   set('--sidew', portrait ? 0 : Math.max(cw * 2.15, pw * 3.4 + 16)); set('--bandh', bw * k + 16); set('--srow', dw * k + 14);
-  set('--handv', hw * k * (portrait ? .5 : .56));
+  set('--handv', hw * k * (portrait ? (coarse() ? .6 : .5) : (coarse() ? .62 : .56)));
   $('#game').classList.toggle('portrait', portrait);
 }
 addEventListener('resize', () => { if (App.screen === 'game') { layout(); renderGame(); } });
@@ -3634,12 +3699,12 @@ function renderHand(p) {
   const st = ST(), P = st.players[p], h = $('#hand');
   const show = canSee(p) || (!isSolo() && p === App.me);
   const hw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hw')) || 80;
-  const avail = Math.min(h.clientWidth - 24, innerWidth * (ST().phase === 'play' ? .72 : .9)), n = P.hand.length;
+  const avail = Math.min(h.clientWidth - 24, innerWidth * (coarse() && innerWidth < 900 ? .94 : ST().phase === 'play' ? .72 : .9)), n = P.hand.length;
   const ov = n > 1 && n * (hw + 6) > avail ? -((n * hw - avail) / (n - 1)) : 6;
   h.style.setProperty('--ov', ov + 'px');
   h.className = 'hand sl-' + pSkin(p).sleeve;
   const mid = (n - 1) / 2;
-  patchHTML(h, `<span class="hl">${esc(P.name)} · 패 ${n}</span>` + (show ? P.hand.map((i, k) => face(st.cards[i], 'hc' + (FX.inflight.has(i) ? ' incoming' : ''), `data-iid="${i}" style="--r:${((k - mid) * Math.min(2.2, 16 / Math.max(n, 1))).toFixed(2)}deg;--y:${(Math.abs(k - mid) ** 1.6 * Math.min(1.6, 10 / Math.max(n, 1))).toFixed(1)}px"`)).join('') : P.hand.map(() => back('hc')).join('')));
+  patchHTML(h, `<span class="hl">${esc(P.name)} · 패 ${n}</span>` + (show ? P.hand.map((i, k) => face(st.cards[i], 'hc' + (FX.inflight.has(i) ? ' incoming' : ''), `data-iid="${i}" style="--r:${((k - mid) * Math.min(coarse() ? 1 : 2.2, 16 / Math.max(n, 1))).toFixed(2)}deg;--y:${(Math.abs(k - mid) ** 1.6 * Math.min(1.6, 10 / Math.max(n, 1))).toFixed(1)}px"`)).join('') : P.hand.map(() => back('hc')).join('')));
 }
 function renderLog() {
   const st = ST(), L = $('#log');
@@ -3947,7 +4012,7 @@ function dragStart(d) {
     if (drag !== d) return;
     const nx = d.gx + (d.px - d.gx) * .38, ny = d.gy + (d.py - d.gy) * .38; d.vx = d.vx * .7 + (nx - d.gx) * .3; d.gx = nx; d.gy = ny;
     const tilt = Math.max(-16, Math.min(16, d.vx * 1.4));
-    g.style.transform = `translate(${nx}px,${ny}px) translate(-50%,-56%) rotate(${tilt}deg) scale(${d.hot ? .92 : 1})`;
+    g.style.transform = `translate(${nx}px,${ny}px) translate(-50%,${d.touch ? '-108%' : '-56%'}) rotate(${tilt}deg) scale(${d.hot ? .92 : 1})`;
     d.raf = requestAnimationFrame(loop);
   };
   loop();
@@ -3963,13 +4028,18 @@ function bindGameInput() {
   g.addEventListener('pointerdown', e => {
     const hc = e.target.closest('.hand .hc[data-iid]');
     if (!hc || e.button > 0) return;
-    drag = { iid: hc.dataset.iid, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, el: hc, ghost: null, pid: e.pointerId };
+    drag = { iid: hc.dataset.iid, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, el: hc, ghost: null, pid: e.pointerId, touch: e.pointerType !== 'mouse' };
+    if (drag.touch) { drag.strips = $$('#hand .hc[data-iid]').map(c => [c, c.getBoundingClientRect().left]); drag.top = $('#hand').getBoundingClientRect().top; sfx('ui'); }
     hc.classList.add('held');
   });
   addEventListener('pointermove', e => {
     if (!drag) return;
     drag.px = e.clientX; drag.py = e.clientY;
-    if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) dragStart(drag);
+    if (!drag.ghost && drag.touch) {
+      // 터치: 패 위에서 손가락을 옆으로 밀면 카드가 바뀌고(넓은 터치 공간), 위로 끌어올리면 그 카드를 잡음
+      if (e.clientY < drag.top - 14) dragStart(drag);
+      else { let pick = drag.strips[0][0]; for (const [c, l] of drag.strips) if (e.clientX >= l) pick = c; if (pick !== drag.el) { drag.el.classList.remove('held'); drag.el = pick; drag.iid = pick.dataset.iid; pick.classList.add('held'); sfx('ui', { gap: .05 }); } }
+    } else if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) dragStart(drag);
     if (drag.ghost) {
       $$('.drophot').forEach(x => x.classList.remove('drophot'));
       const t = document.elementFromPoint(e.clientX, e.clientY); const d = t && t.closest('[data-drop]');
