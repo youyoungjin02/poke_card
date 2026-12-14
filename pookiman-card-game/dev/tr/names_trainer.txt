@@ -1,0 +1,262 @@
+0|Picnicker
+1|Paradise Resort
+2|Ancient Booster Energy Capsule
+3|Awakening Drum
+4|Bianca's Devotion
+5|Boxed Order
+6|Buddy-Buddy Poffin
+7|Ciphermaniac's Codebreaking
+8|Eri
+9|Explorer's Guidance
+10|Full Metal Lab
+11|Future Booster Energy Capsule
+12|Hand Trimmer
+13|Heavy Baton
+14|Hero's Cape
+15|Master Ball
+16|Maximum Belt
+17|Morty's Conviction
+18|Perilous Jungle
+19|Prime Catcher
+20|Reboot Pod
+21|Rescue Board
+22|Salvatore
+23|Mist Energy
+24|Neo Upper Energy
+25|Accompanying Flute
+26|Bug Catching Set
+27|Caretaker
+28|Carmine
+29|Community Center
+30|Cook
+31|Enhanced Hammer
+32|Festival Grounds
+33|Handheld Fan
+34|Hassel
+35|Hyper Aroma
+36|Jamming Tower
+37|Kieran
+38|Lana's Aid
+39|Love Ball
+40|Lucian
+41|Lucky Helmet
+42|Ogre's Mask
+43|Perrin
+44|Raifort
+45|Scoop Up Cyclone
+46|Secret Box
+47|Survival Brace
+48|Unfair Stamp
+49|Boomerang Energy
+50|Legacy Energy
+51|Luminous Energy
+52|Academy at Night
+53|Binding Mochi
+54|Cassiopeia
+55|Colress's Tenacity
+56|Dangerous Laser
+57|Janine's Secret Art
+58|Neutralization Zone
+59|Night Stretcher
+60|Poké Vital A
+61|Powerglass
+62|Xerosic's Machinations
+63|Antique Cover Fossil
+64|Antique Root Fossil
+65|Area Zero Underdepths
+66|Briar
+67|Crispin
+68|Deluxe Bomb
+69|Glass Trumpet
+70|Grand Tree
+71|Gravity Gemstone
+72|Kofu
+73|Lacey
+74|Occa Berry
+75|Payapa Berry
+76|Sparkling Crystal
+77|Amulet of Hope
+78|Babiri Berry
+79|Brilliant Blender
+80|Call Bell
+81|Chill Teaser Toy
+82|Clemont's Quick Wit
+83|Colbur Berry
+84|Counter Gain
+85|Cyrano
+86|Deduction Kit
+87|Dragon Elixir
+88|Drasna
+89|Drayton
+90|Dusk Ball
+91|Energy Search Pro
+92|Gravity Mountain
+93|Jasmine's Gaze
+94|Lisia's Appeal
+95|Lively Stadium
+96|Meddling Memo
+97|Megaton Blower
+98|Miracle Headset
+99|Passho Berry
+100|Precious Trolley
+101|Scramble Switch
+102|Surfer
+103|Technical Machine: Fluorite
+104|Tera Orb
+105|Tyme
+106|Enriching Energy
+107|Jet Energy
+108|Amarys
+109|Black Belt's Training
+110|Friends in Paldea
+111|Haban Berry
+112|Larry's Skill
+113|Max Rod
+114|Roto-Stick
+115|Treasure Tracker
+116|Billy & O'Nare
+117|Brock's Scouting
+118|Hop's Bag
+119|Hop's Choice Band
+120|Iris's Fighting Spirit
+121|Levincia
+122|Lillie's Pearl
+123|N's Castle
+124|N's PP Up
+125|Postwick
+126|Redeemable Ticket
+127|Ruffian
+128|Super Potion
+129|Spiky Energy
+130|Arven's Sandwich
+131|Cynthia's Power Weight
+132|Emcee's Hype
+133|Energy Recycler
+134|Ethan's Adventure
+135|Granite Cave
+136|Sacred Ash
+137|Spikemuth Gym
+138|Team Rocket's Archer
+139|Team Rocket's Ariana
+140|Team Rocket's Bother-Bot
+141|Team Rocket's Factory
+142|Team Rocket's Giovanni
+143|Team Rocket's Great Ball
+144|Team Rocket's Petrel
+145|Team Rocket's Proton
+146|Team Rocket's Transceiver
+147|Team Rocket's Venture Bomb
+148|Team Rocket's Watchtower
+149|TM Machine
+150|Team Rocket's Energy
+151|Air Balloon
+152|Energy Coin
+153|Fennel
+154|N's Plan
+155|Pokégear 3.0
+156|Prism Energy
+157|Antique Plume Fossil
+158|Brave Bangle
+159|Cheren
+160|Energy Retrieval
+161|Harlequin
+162|Hilda
+163|Tool Scrapper
+164|Ignition Energy
+165|Acerola's Mischief
+166|Boss's Orders
+167|Energy Switch
+168|Fighting Gong
+169|Forest of Vitality
+170|Iron Defender
+171|Lillie's Determination
+172|Lt. Surge's Bargain
+173|Mega Signal
+174|Mystery Garden
+175|Pokémon Center Lady
+176|Premium Power Pro
+177|Rare Candy
+178|Repel
+179|Risky Ruins
+180|Strange Timepiece
+181|Surfing Beach
+182|Switch
+183|Ultra Ball
+184|Wally's Compassion
+185|Battle Cage
+186|Blowtorch
+187|Dawn
+188|Dizzying Valley
+189|Firebreather
+190|Grimsley's Move
+191|Jumbo Ice Cream
+192|Punk Helmet
+193|Sacred Charm
+194|Wondrous Patch
+195|Anthea & Concordia
+196|Canari
+197|Light Ball
+198|Nighttime Mine
+199|Poké Pad
+200|Team Rocket's Hypnotizer
+201|Thick Scale
+202|Urbain
+203|Waitress
+204|Antique Jaw Fossil
+205|Antique Sail Fossil
+206|Core Memory
+207|Crushing Hammer
+208|Energy Search
+209|Energy Swatter
+210|Hole-Digging Shovel
+211|Jacinthe
+212|Judge
+213|Lumiose City
+214|Lumiose Galette
+215|Naveen
+216|Poké Ball
+217|Pokémon Catcher
+218|Potion
+219|Rosa's Encouragement
+220|Tarragon
+221|Growing Grass Energy
+222|Rocky Fighting Energy
+223|Telepathic Psychic Energy
+224|Adversity Policy
+225|Ange Floette
+226|AZ's Tranquility
+227|Emma
+228|Great Haul Net
+229|Philippe
+230|Prism Tower
+231|Roxie's Performance
+232|Special Red Card
+233|Transformation Tome
+234|Bubbly Water Energy
+235|Magnetic Metal Energy
+236|Nitro Fire Energy
+237|Antique Armor Fossil
+238|Antique Skull Fossil
+239|Backtrack Badge
+240|Dark Bell
+241|Fossil Quarry
+242|Gladion's Final Battle
+243|Gwynn
+244|Jett
+245|Misty's Vitality
+246|Rust Syndicate Grunt
+247|Tremendous Bomb
+248|Shadowy Darkness Energy
+249|Voltaic Lightning Energy
+250|Aarune
+251|Adventure Lantern
+252|Custom Vest
+253|Grisham
+254|Legendary Pyroduct
+255|Legendary Summit
+256|Legendary Trench
+257|Mega Rayquaza Cap
+258|Tasty Rice Ball
+259|Tate & Liza's Training
+260|Zinnia's Trust
+261|Celebratory Fanfare

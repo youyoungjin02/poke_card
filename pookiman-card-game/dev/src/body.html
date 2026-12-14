@@ -1,0 +1,19 @@
+<div id="home" class="screen"><div class="lb lb-boot"><h1 class="lb-logo">%%LOGO%%</h1><div class="lb-load" role="status"><i></i><span>카드 데이터를 불러오는 중… (약 1.7MB)</span></div><p class="lb-badge">비공식 팬 프로젝트, 공식과 무관</p></div></div>
+<div id="builder" class="hide"></div>
+<div id="game" class="hide">
+  <div class="table" id="tbl">
+    <div class="board" id="mat" data-drop="play"></div>
+    <div class="hand" id="hand"></div>
+  </div>
+  <header class="hud" id="gbar"></header>
+  <aside class="side" id="side" aria-label="기록과 카드 정보">
+    <div class="sidehead"><b>게임 기록</b><button class="sm" id="side-x" aria-label="닫기">✕</button></div>
+    <div class="detail" id="detail"><p class="mute">카드를 누르거나 마우스를 올리면 전체 텍스트가 여기에 나와요.</p></div>
+    <div id="effbox"></div>
+    <div class="logwrap"><div class="log" id="log" aria-live="polite"></div>
+      <form id="chatf"><input id="chat" placeholder="채팅 보내기" maxlength="200" autocomplete="off"><button class="sm">전송</button></form></div>
+  </aside>
+  <div class="zoom" id="zoom" aria-hidden="true"></div>
+  <div class="fxl" id="fxl" aria-hidden="true"></div>
+</div>
+<div id="toasts"></div>

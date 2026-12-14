@@ -1,0 +1,25 @@
+1563|Balloon Return
+1564|Bubble
+1565|Collision
+1566|Deep Submergence
+1567|Disruptive Wind
+1568|Fire Fang
+1569|Full Speed
+1570|Gyro Shockwave
+1571|Hammer Whip
+1572|Healing Fluff
+1573|Kick Shot
+1574|Metal Blast
+1575|Nab 'n' Dash
+1576|Pin Missile
+1577|Pluck Off
+1578|Retaliatory Claw
+1579|Revenge Buster
+1580|Rising Horns
+1581|Scrappy Spark
+1582|Steel Armament
+1583|Strumming Thunder
+1584|Tidal Surge
+1585|Time Bellow
+1586|Unwind
+1587|Winding Waves

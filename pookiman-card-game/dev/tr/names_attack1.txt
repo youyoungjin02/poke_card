@@ -1,0 +1,400 @@
+400|Running Charge
+401|Find a Friend
+402|Syrup Catcher
+403|Petty Grudge
+404|Dragon Headbutt
+405|Phantom Dive
+406|Mach Cut
+407|Lucky Attachment
+408|Return
+409|Ascension
+410|Quick Attack
+411|But First, Food
+412|Heavy Impact
+413|Playful Kick
+414|Double Draw
+415|Razor Wing
+416|Fighting Wings
+417|Blood Moon
+418|Splashing Dodge
+419|Shocking Web
+420|Add On
+421|United Wings
+422|Stock Up on Feathers
+423|Power Shot
+424|Snarl
+425|Suction
+426|Anachronism Repulsor
+427|Hold Still
+428|Call for Backup
+429|Beset
+430|Slash
+431|Hail Claw
+432|Accelerator Flash
+433|Shattering Speed
+434|Eerie Gaze
+435|Daydream
+436|Come and Get You
+437|Mumble
+438|Will-O-Wisp
+439|Shadow Bind
+440|Healing Pirouette
+441|Crescent Purge
+442|Mystical Return
+443|Disarming Voice
+444|Light Punch
+445|Frog Hop
+446|Clean Hit
+447|Mad Bite
+448|Iron Smasher
+449|Smashing Wing
+450|Lead
+451|Pitch-Black Blade
+452|Poison Fang
+453|Darkfall
+454|Illusory Hijacking
+455|Mischievous Tentacles
+456|Peck
+457|Colluding Tentacles
+458|Corrosive Winds
+459|Destructive Beam
+460|Poisonous Musculature
+461|Chain-Crazed
+462|Dirty Headbutt
+463|Cruel Arrow
+464|Irritated Outburst
+465|Magnetic Blast
+466|Confront
+467|Nasal Lariat
+468|Headbutt Bounce
+469|Dragon Pulse
+470|Bring Down the Axe
+471|Trifrost
+472|Fury Swipes
+473|Slashing Claw
+474|Colorful Catch
+475|Energy Assist
+476|Power Charger
+477|Miasma Wind
+478|Nosh
+479|Reaping Dash
+480|Ambush
+481|Double Spin
+482|Breezy Gift
+483|Spray Fluid
+484|Coated Attack
+485|Syrup Storm
+486|Spiral Kick
+487|Whip Smash
+488|Burning Run
+489|Ember
+490|Sudden Scorching
+491|Flamethrower
+492|Ring of Fire
+493|Flare
+494|Bubble Beam
+495|Sprinkle Water
+496|Splashing Turn
+497|Tidal Wave
+498|Shifting Shuriken
+499|Hard Crunch
+500|Sonic Edge
+501|Magnum Punch
+502|Unleash Lightning
+503|Double Voltage
+504|Disorienting Flash
+505|Thunderous Bolt
+506|Jolting Charge
+507|Charged Web
+508|Fulgurite
+509|Parallel Placement
+510|Volt Switch
+511|Electrifying Chance
+512|Combat Thunder
+513|Targeted Spark
+514|Dangle Tail
+515|Seek Inspiration
+516|Expand
+517|Flower Shower
+518|Colorful Confection
+519|Pleasant Aroma
+520|Wonder Shine
+521|Psychic Flash
+522|Adjusted Horn
+523|Reckless Charge
+524|Growl
+525|Bone Vengeance
+526|Horn Attack
+527|Destructive Horn
+528|Drill Run
+529|Calm Mind
+530|Double Smash
+531|Chi-Atsu
+532|Yoga Kick
+533|Low Kick
+534|Aura Knuckle
+535|Knock Off
+536|Gale Roundhouse
+537|Leer
+538|Diffuse Reflection
+539|Crabhammer
+540|Form Ranks
+541|All-Out Attack
+542|Resolute Fang
+543|Drool
+544|Devouring Mouth
+545|Venomous Hit
+546|Pull
+547|Smack
+548|Goad 'n' Grab
+549|Knuckle Sandwich
+550|Swelling Wish
+551|Hyper Ray
+552|Knickknack Carrying
+553|Wrack Down
+554|Reforged Axe
+555|Iron Swing
+556|Raging Hammer
+557|Iron Blaster
+558|Outta-Control Dash
+559|Rock Tomb
+560|Thunderburst Storm
+561|Triple Stab
+562|Nyan Roll
+563|Assault Landing
+564|Storm Barrier
+565|Send Back
+566|Aero Chase
+567|Knock Over
+568|Tail Snap
+569|Speed Attack
+570|Precocious Evolution
+571|Absorb
+572|Barrage O'Clock
+573|Vengeful Crush
+574|Wander About
+575|Evo-Powder
+576|Attach
+577|Spiral Rush
+578|Rescue Kedge
+579|Annihilating Anchor
+580|Leaf Drain
+581|Jungle Whip
+582|Triple Draw
+583|Counterturn
+584|Hazardous Greed
+585|Entangling Whip
+586|Fire Soul
+587|Spirited Tackle
+588|Flap
+589|Shining Blaze
+590|Sunny Assist
+591|Steady Firebreathing
+592|Leech Life
+593|Turbulent Wings
+594|Fireworks
+595|Billowing Heat Wave
+596|Heat Burn
+597|Heat Breath
+598|Torcherto
+599|Crimson Blaster
+600|Cursed Edge
+601|Black Blaze Slash
+602|Abyssal Flames
+603|Raging Amethyst
+604|Spicy Rage
+605|Upthrusting Horns
+606|Aqua Dive
+607|Leap Out
+608|Hypno Splash
+609|Ice Ball
+610|Frigid Fangs
+611|Megaton Fall
+612|Call Sign
+613|Ice Beam
+614|Ice Age
+615|Black Frost
+616|Aerial Ace
+617|Aqua Edge
+618|Draining Fin
+619|Dangerous Mouth
+620|Gusting Collision
+621|Topaz Bolt
+622|Mighty Magnetism
+623|Zap Cannon
+624|Crushing Pulse
+625|Energy Short
+626|Paralyzing Crackle
+627|Summon Lightning
+628|Storm Bolt
+629|Return Charge
+630|Thunder Lance
+631|C.O.D.E.: Protect
+632|Thunder Claws
+633|Pound
+634|Draining Kiss
+635|Delightful Kiss
+636|Eon Blade
+637|Skill Dive
+638|Painful Memories
+639|Full Heart
+640|Guardian Burst
+641|Neurokinesis
+642|Psy Bolt
+643|Law of the Underworld
+644|See Through
+645|Psyshot
+646|Magical Charm
+647|Angelite
+648|Electromagnetic Sonar
+649|Dazzle Dance
+650|Sand Tomb
+651|Barite Jail
+652|Perplex
+653|Mental Crush
+654|Mystical Eyes
+655|Spiral Drain
+656|Perplexing Transfer
+657|Moonblast
+658|Dual Chop
+659|Sweep the Leg
+660|Mega Punch
+661|Destined Fight
+662|Blocking Stomp
+663|Knock Flat
+664|Guarded Rolling
+665|Screech
+666|Reversing Storm
+667|Sonic Peridot
+668|Burrow
+669|Digging Claw
+670|Drill Smash
+671|Fist of Focus
+672|Buster Swing
+673|Coordinated Throwing
+674|Raging Tentacles
+675|Rock Hurl
+676|Corrosive Shards
+677|Rock Throw
+678|Unrelenting Onslaught
+679|Stomp Off
+680|Crashing Headbutt
+681|Obsidian
+682|Mischievous Painting
+683|Energized Graffiti
+684|Trio-Cheehoo
+685|Shield Attack
+686|Double Impact
+687|Stick 'n' Draw
+688|Duralubeam
+689|Metal Defender
+690|Strike It Rich
+691|Surf Back
+692|Deleting Slash
+693|Tropical Frenzy
+694|Swinging Sphene
+695|Humming Charge
+696|Cotton Wings
+697|Time Manipulation
+698|Buster Tail
+699|Space Crash
+700|Fully Singe
+701|Steaming Stomp
+702|Nutrients
+703|Trip Over
+704|Acidic Spit
+705|Melting Sweetness
+706|Dyna-Blast
+707|World Ender
+708|Surprise Pump
+709|Cinnabar Lure
+710|Spike Draw
+711|Take It Easy
+712|Great Swing
+713|Fury Cutter
+714|Lick Whip
+715|Ready to Ram
+716|Smashing Headbutt
+717|Drag Off
+718|Parabolic Charge
+719|Now You're in My Power
+720|Familial March
+721|Incessant Incisors
+722|Break Through
+723|Zircon Road
+724|Precise Beak
+725|Brave Bird
+726|Prism Charge
+727|Hard Tackle
+728|Itchy Pollen
+729|Verdant Storm
+730|Moss Agate
+731|Burning Charge
+732|Carnelian
+733|Fire Mane
+734|Flame Tackle
+735|Tail Whap
+736|Wash the Slate Clean
+737|Severe Squall
+738|Aquamarine
+739|Overrun
+740|Aurora Beam
+741|Frost Bullet
+742|Euclase
+743|Thunder
+744|Flashing Spear
+745|Dravite
+746|Psych Out
+747|Amazez
+748|Perfume Press
+749|Aura Uppercut
+750|Tornado Rush
+751|Moon Mirage
+752|Onyx
+753|Call to Muster
+754|Pitch-Black Fangs
+755|Grind
+756|Tyrannical Crush
+757|Iron Buster
+758|Coruscating Quartz
+759|Toss-and-Turn Press
+760|Moomoo Rolling
+761|Hyper Whirlpool
+762|Jewel Breaker
+763|Reflect Energy
+764|Rising Tackle
+765|Strafe
+766|Sonic Blast
+767|Harden
+768|Scale Hurricane
+769|Spore
+770|Scissor Swing
+771|Push Down
+772|Spore Ball
+773|Champignon's Swing
+774|Shell Smack
+775|Poisonous Ploy
+776|Tons of Treading
+777|Rising Bloom
+778|Smolder-sault
+779|Back Draft
+780|Flamebody Cannon
+781|Smoldering Scales
+782|Fire Wing
+783|Scorching Cyclone
+784|Frigid Fluttering
+785|Ice Blast
+786|Aqua Wash
+787|Octo Beatdown
+788|Spit Up
+789|Icicle
+790|Blizzard
+791|Purging Strike
+792|Tiny Charge
+793|Electromagnetic Catapult
+794|Voltaic Chain
+795|Thump-Thump Boom
+796|Zapping Short
+797|Toge Spark
+798|Linked Lightning
+799|Full Moon Rondo

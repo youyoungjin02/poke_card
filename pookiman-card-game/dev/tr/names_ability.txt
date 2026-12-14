@@ -1,0 +1,291 @@
+0|Torrential Heart
+1|Metal Maker
+2|Midnight Fluttering
+3|Boom Boom Groove
+4|Pyro Dance
+5|Freezing Shroud
+6|Attract Customers
+7|Hero's Spirit
+8|Azure Seas
+9|Rapid Vernier
+10|Toxic Subjugation
+11|Glittering Star Pattern
+12|Food Prep
+13|Curly Wall
+14|Jewel Seeker
+15|Cobalt Command
+16|Snow Sink
+17|Overvolt Discharge
+18|Obliging Heal
+19|Poison Point
+20|Solid Shell
+21|Wafting Heal
+22|Changing Seasons
+23|Resilient Soul
+24|Spherical Shield
+25|Lava Zone
+26|Hustle Play
+27|Memory Dive
+28|Dig Dig Dig
+29|Gnawing Curse
+30|Armor Tail
+31|Dual Core
+32|Run Away Draw
+33|Emergency Evolution
+34|Automated Combat
+35|Thicket Body
+36|Big Net
+37|Festival Lead
+38|Storehouse Hideaway
+39|Teal Dance
+40|Alluring Light
+41|Mentally Calm
+42|Zero to Hero
+43|Snack Seek
+44|Initialization
+45|Teleporter
+46|Captivating Invitation
+47|Adrena-Brain
+48|Adrena-Pheromone
+49|Adrena-Power
+50|Cornerstone Stance
+51|Incandescent Body
+52|Recon Directive
+53|Impromptu Carrier
+54|Happy Switch
+55|Wicked Tail
+56|Seasoned Skill
+57|Compound Eyes
+58|Cursed Blast
+59|Battle-Hardened
+60|Shadowy Envoy
+61|Oh No You Don't
+62|Flip the Script
+63|Subjugating Chains
+64|ACE Nullifier
+65|Massive Body
+66|Unnerve
+67|Plasma Bane
+68|Selective Slime
+69|Ripening Charge
+70|Primal Knowledge
+71|Impervious Shell
+72|Time to Chow Down
+73|Wide Wall
+74|Emergency Rotation
+75|Metal Bridge
+76|Pummeling Payback
+77|Fan Call
+78|Soft Wool
+79|Sudden Shearing
+80|Calming Light
+81|Victory Cheer
+82|Unaware
+83|Double Type
+84|Sparkling Scales
+85|Counterattack
+86|Up-Tempo
+87|Solid Body
+88|Resolute Heart
+89|Wonder Kiss
+90|Glistening Bubbles
+91|Skyliner
+92|Beckoning Tail
+93|Sticky Bind
+94|Assemble Alloy
+95|Boosted Evolution
+96|Born to Slack
+97|Expert Hider
+98|Safeguard
+99|Protective Bell
+100|Rainbow DNA
+101|Insomnia
+102|Fur Coat
+103|Sunny Day
+104|Exploding Needles
+105|Showtime
+106|Magma Surge
+107|Seething Spirit
+108|Scalding Steam
+109|Vibrant Dance
+110|Electric Streamer
+111|Flashing Draw
+112|Fairy Zone
+113|Inviting Wink
+114|Confectionary Gift
+115|Mammoth Hauler
+116|Rock Armor
+117|Spike-Clad
+118|Secret Forest Path
+119|Daunting Gaze
+120|Trade
+121|Auto Heal
+122|Extra Helpings
+123|Tuning Echo
+124|Defiant Horn
+125|Buzzing Boost
+126|Cheer On to Glory
+127|Flower Curtain
+128|Mysterious Rock Inn
+129|Charging Up
+130|Hurried Gait
+131|Bonded by the Journey
+132|Melt Away
+133|Golden Flame
+134|Flustered Leap
+135|So Submerged
+136|Repelling Veil
+137|Diver's Catch
+138|Snow Camouflage
+139|Darkest Impulse
+140|Power Saver
+141|Stone Palace
+142|Rocket Brain
+143|Lose Cool
+144|Sand Stream
+145|Champion's Call
+146|Mud Coat
+147|Potent Glare
+148|Sneaky Bite
+149|Biting Spree
+150|Smog Signals
+151|Punk Up
+152|X-Boot
+153|Reconstitute
+154|Greedy Order
+155|Regal Cheer
+156|Stimulated Evolution
+157|Torrid Scales
+158|Mighty Shell
+159|Gentle Fin
+160|Dynamotor
+161|Debut Performance
+162|Craftsmanship
+163|Sturdy
+164|Gear Coating
+165|Metallic Signal
+166|Healing Leaves
+167|Inferno Fandango
+168|Torrential Whirlpool
+169|Distorted Future
+170|Oceanic Curse
+171|Ancient Wing
+172|Look for Prey
+173|Greedy Eater
+174|Bouffer
+175|Solar Transfer
+176|Wild Growth
+177|Fermented Juice
+178|Cast-Off Shell
+179|Intimidating Fang
+180|Explosiveness
+181|Fall Back to Reload
+182|Psychic Draw
+183|Fragile Husk
+184|Energized Steps
+185|Heave-Ho Catcher
+186|Lunar Cycle
+187|Powerful a-Salt
+188|Spiteful Swirl
+189|Haphazard Hammer
+190|Lustrous Assist
+191|Run Errand
+192|Evidence Gathering
+193|Excited Heal
+194|Agile
+195|Excited Turbo
+196|Thick Fat
+197|Multi Adapter
+198|Swirling Prose
+199|Diamond Coat
+200|Prison Panic
+201|Sandy Flapping
+202|Shadowy Concealment
+203|Excited Power
+204|Sinister Surge
+205|Emperor's Stance
+206|Excited Dash
+207|Lovely Fragrance
+208|Gathering of Blossoms
+209|Multiplying Cocoon
+210|Boisterous Wind
+211|Damp
+212|Alluring Wings
+213|Frilled Generator
+214|Counterattack Quills
+215|Bubble Gathering
+216|Holes
+217|Tenacious Body
+218|Counterattacking Crest
+219|Final Chain
+220|Supreme Overlord
+221|Evolutionary Guidance
+222|Sky Transport
+223|Lethargic Charge
+224|Grand Wing
+225|Sniper's Eye
+226|Sky Hunt
+227|Shell Spikes
+228|Wash Out
+229|Tundra Wall
+230|Fighting Roar
+231|Luminous Wing
+232|Scent Collection
+233|Stone Arms
+234|Tyrannically Gutsy
+235|Infinite Shadow
+236|Last-Ditch Catch
+237|Exoskeleton
+238|Needly Armor
+239|Flaring Magic
+240|Mortal Shuriken
+241|Synchro Pulse
+242|Spiteful Evolution
+243|Nighttime Maneuvers
+244|Gloomy Garbage
+245|Startling Drop
+246|Metal Road
+247|Slimy Sliding
+248|Watchful Eye
+249|Smooth Coat
+250|Hide 'n' Sneak
+251|Enriching Melody
+252|Photon Cord
+253|Binding Flame
+254|Durable Body
+255|Destructive Headbutting
+256|Ancient Bulwark
+257|Aerial Draw
+258|Call a Buddy
+259|Scale Up
+260|Supereffective Pheromones
+261|Guiding Dance
+262|Fiery Flapping
+263|Frosty Flapping
+264|Counterattack Grouping
+265|Lonely Gaze
+266|Keep Hidden
+267|Flash-Pop Flapping
+268|Memory Helix
+269|Share Happiness
+270|Fainting Spell
+271|Nighttime Byway
+272|Life-Locked
+273|Sunrise
+274|Good Sleep
+275|Punk Out
+276|Slippery Oil
+277|Buddy Boost
+278|Deep Sea Draw
+279|Oceanic Gain
+280|Incarnate Solidarity
+281|Generator's Touch
+282|Restricted Activation
+283|High Density Armor
+284|Maternal Call
+285|Beat Scales
+286|Energizing Present
+287|Cottony Carrier
+288|Ruler's Roar
+289|Excited Dive
+290|Dopey Face
